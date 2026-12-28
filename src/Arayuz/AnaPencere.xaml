@@ -1,0 +1,221 @@
+<Window x:Class="DinimizIslam.Arayuz.AnaPencere"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:y="clr-namespace:DinimizIslam.Arayuz"
+        Title="Dinimiz İslam" Width="1200" Height="760" MinWidth="640" MinHeight="420"
+        WindowStartupLocation="CenterScreen">
+  <Window.CommandBindings>
+    <CommandBinding Command="{x:Static y:Komutlar.Ara}" Executed="BaslikAramayaGit" />
+    <CommandBinding Command="{x:Static y:Komutlar.Konular}" Executed="KonularaGit" />
+    <CommandBinding Command="{x:Static y:Komutlar.Yazilar}" Executed="YazilaraGit" />
+    <CommandBinding Command="{x:Static y:Komutlar.Metin}" Executed="MetneGit" />
+    <CommandBinding Command="{x:Static y:Komutlar.Geri}" Executed="GeriGit" CanExecute="GeriOlurMu" />
+    <CommandBinding Command="{x:Static y:Komutlar.Baglantilar}" Executed="BaglantilariAc" CanExecute="YaziVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.Tarayici}" Executed="TarayicidaAc" CanExecute="YaziVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.Kopyala}" Executed="YaziyiKopyala" CanExecute="YaziVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.Buyut}" Executed="Buyut" />
+    <CommandBinding Command="{x:Static y:Komutlar.Kucult}" Executed="Kucult" />
+    <CommandBinding Command="{x:Static y:Komutlar.Yenile}" Executed="DiziniYenile" CanExecute="YenilenirMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.Ayarlar}" Executed="AyarlariAc" />
+    <CommandBinding Command="{x:Static y:Komutlar.Kilavuz}" Executed="KilavuzuAc" />
+    <CommandBinding Command="{x:Static y:Komutlar.Kisayollar}" Executed="KisayollariGoster" />
+    <CommandBinding Command="{x:Static y:Komutlar.SonrakiBolum}" Executed="SonrakiBolum" />
+    <CommandBinding Command="{x:Static y:Komutlar.OncekiBolum}" Executed="OncekiBolum" />
+    <CommandBinding Command="{x:Static y:Komutlar.IcerikAra}" Executed="IcerikAramayaGit" />
+    <CommandBinding Command="{x:Static y:Komutlar.SonrakiEslesme}" Executed="SonrakiEslesme" CanExecute="YaziVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.OncekiEslesme}" Executed="OncekiEslesme" CanExecute="YaziVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.Devam}" Executed="DevamEt" CanExecute="GecmisVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.SikListe}" Executed="SikGoster" />
+    <CommandBinding Command="{x:Static y:Komutlar.Gecmis}" Executed="GecmisGoster" />
+    <CommandBinding Command="{x:Static y:Komutlar.SikDegistir}" Executed="SikDegistir" CanExecute="YaziVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.Oynat}" Executed="Oynat" />
+    <CommandBinding Command="{x:Static y:Komutlar.SesDurdur}" Executed="SesDurdur" CanExecute="SesDurdurulurMu" />
+    <CommandBinding Command="{x:Static y:Komutlar.SesBilgi}" Executed="SesBilgi" CanExecute="SesVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.SesGeri}" Executed="SesGeri" CanExecute="SesVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.SesIleri}" Executed="SesIleri" CanExecute="SesVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.SesOnceki}" Executed="SesOnceki" CanExecute="SesVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.SesSonraki}" Executed="SesSonraki" CanExecute="SesVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.SesKis}" Executed="SesKis" />
+    <CommandBinding Command="{x:Static y:Komutlar.SesAc}" Executed="SesAc" />
+    <CommandBinding Command="{x:Static y:Komutlar.YerImleri}" Executed="YerImleriGoster" />
+    <CommandBinding Command="{x:Static y:Komutlar.YeniYazilar}" Executed="YenileriGoster" />
+    <CommandBinding Command="{x:Static y:Komutlar.IndirilenSesler}" Executed="IndirilenleriGoster" />
+    <CommandBinding Command="{x:Static y:Komutlar.GununYazisi}" Executed="GununYazisiniAc" />
+    <CommandBinding Command="{x:Static y:Komutlar.YerImiEkle}" Executed="YerImiEkle" CanExecute="YerImiOlurMu" />
+    <CommandBinding Command="{x:Static y:Komutlar.SonrakiYerImi}" Executed="SonrakiYerImi" CanExecute="YaziVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.OncekiYerImi}" Executed="OncekiYerImi" CanExecute="YaziVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.SesBasa}" Executed="SesBasa" CanExecute="SesVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.Uyku}" Executed="UykuAyarla" />
+    <CommandBinding Command="{x:Static y:Komutlar.SesIndir}" Executed="SesleriIndir" />
+    <CommandBinding Command="{x:Static y:Komutlar.Videolar}" Executed="VideolaraGit" />
+    <CommandBinding Command="{x:Static y:Komutlar.ParagrafKopyala}" Executed="ParagrafKopyala" CanExecute="YaziVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.AdresKopyala}" Executed="AdresKopyala" CanExecute="YaziVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.ResimKopyala}" Executed="ResimKopyala" CanExecute="YaziVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.ResimKaydet}" Executed="ResimKaydet" CanExecute="YaziVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.MetinKaydet}" Executed="MetinKaydet" CanExecute="YaziVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.SeciliAra}" Executed="SeciliAra" CanExecute="SeciliMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.Paylas}" Executed="Paylas" CanExecute="YaziVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.YazidaBul}" Executed="YazidaBul" CanExecute="YaziVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.SonrakiSual}" Executed="SonrakiSual" CanExecute="YaziVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.OncekiSual}" Executed="OncekiSual" CanExecute="YaziVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.Listelerim}" Executed="ListelerimGoster" />
+    <CommandBinding Command="{x:Static y:Komutlar.ListeyeEkle}" Executed="ListeyeEkle" CanExecute="ListeyeEklenirMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.ArtArda}" Executed="ArtArda" />
+  </Window.CommandBindings>
+  <DockPanel>
+    <Menu x:Name="MenuCubugu" DockPanel.Dock="Top" AutomationProperties.Name="Menü çubuğu">
+      <MenuItem Header="_Dosya">
+        <MenuItem Command="{x:Static y:Komutlar.Yenile}" />
+        <MenuItem x:Name="IndirMenu" Header="_Bütün yazıları indir" Click="TumunuIndirTiklandi" />
+        <Separator />
+        <MenuItem Command="{x:Static y:Komutlar.Ayarlar}" />
+        <MenuItem x:Name="KurMenu" Header="Bu bilgisayara k_ur…" Click="KurTiklandi" />
+        <MenuItem Header="Çı_kış" InputGestureText="Alt+F4" Click="Cikis" />
+      </MenuItem>
+      <MenuItem Header="_Git">
+        <MenuItem Command="{x:Static y:Komutlar.Ara}" />
+        <MenuItem Command="{x:Static y:Komutlar.IcerikAra}" />
+        <MenuItem Command="{x:Static y:Komutlar.Konular}" />
+        <MenuItem Command="{x:Static y:Komutlar.Yazilar}" />
+        <MenuItem Command="{x:Static y:Komutlar.Metin}" />
+        <Separator />
+        <MenuItem Command="{x:Static y:Komutlar.Devam}" />
+        <MenuItem Command="{x:Static y:Komutlar.SikListe}" />
+        <MenuItem Command="{x:Static y:Komutlar.Listelerim}" />
+        <MenuItem Command="{x:Static y:Komutlar.Gecmis}" />
+        <MenuItem Command="{x:Static y:Komutlar.YerImleri}" />
+        <MenuItem Command="{x:Static y:Komutlar.YeniYazilar}" />
+        <MenuItem Command="{x:Static y:Komutlar.IndirilenSesler}" />
+        <MenuItem Command="{x:Static y:Komutlar.Videolar}" />
+        <MenuItem Command="{x:Static y:Komutlar.GununYazisi}" />
+        <MenuItem Command="{x:Static y:Komutlar.Geri}" />
+      </MenuItem>
+      <MenuItem Header="_Yazı">
+        <MenuItem Command="{x:Static y:Komutlar.SikDegistir}" />
+        <MenuItem Command="{x:Static y:Komutlar.ListeyeEkle}" />
+        <MenuItem Command="{x:Static y:Komutlar.YerImiEkle}" />
+        <MenuItem Command="{x:Static y:Komutlar.SonrakiYerImi}" />
+        <MenuItem Command="{x:Static y:Komutlar.OncekiYerImi}" />
+        <Separator />
+        <MenuItem Command="{x:Static y:Komutlar.Baglantilar}" />
+        <MenuItem Command="{x:Static y:Komutlar.Kopyala}" />
+        <MenuItem Command="{x:Static y:Komutlar.Tarayici}" />
+        <Separator />
+        <MenuItem Command="{x:Static y:Komutlar.SonrakiSual}" />
+        <MenuItem Command="{x:Static y:Komutlar.OncekiSual}" />
+        <Separator />
+        <MenuItem Command="{x:Static y:Komutlar.YazidaBul}" />
+        <MenuItem Command="{x:Static y:Komutlar.SonrakiEslesme}" />
+        <MenuItem Command="{x:Static y:Komutlar.OncekiEslesme}" />
+        <Separator />
+        <MenuItem Command="{x:Static y:Komutlar.Buyut}" />
+        <MenuItem Command="{x:Static y:Komutlar.Kucult}" />
+      </MenuItem>
+      <MenuItem Header="_Ses">
+        <MenuItem Command="{x:Static y:Komutlar.Oynat}" />
+        <MenuItem Command="{x:Static y:Komutlar.SesDurdur}" />
+        <MenuItem Command="{x:Static y:Komutlar.SesBilgi}" />
+        <MenuItem Command="{x:Static y:Komutlar.SesBasa}" />
+        <MenuItem Command="{x:Static y:Komutlar.ArtArda}" />
+        <MenuItem Command="{x:Static y:Komutlar.Uyku}" />
+        <MenuItem Command="{x:Static y:Komutlar.SesIndir}" />
+        <Separator />
+        <MenuItem Command="{x:Static y:Komutlar.SesGeri}" />
+        <MenuItem Command="{x:Static y:Komutlar.SesIleri}" />
+        <MenuItem Command="{x:Static y:Komutlar.SesOnceki}" />
+        <MenuItem Command="{x:Static y:Komutlar.SesSonraki}" />
+        <Separator />
+        <MenuItem Command="{x:Static y:Komutlar.SesKis}" />
+        <MenuItem Command="{x:Static y:Komutlar.SesAc}" />
+      </MenuItem>
+      <MenuItem Header="Ya_rdım">
+        <MenuItem Command="{x:Static y:Komutlar.Kilavuz}" />
+        <MenuItem Command="{x:Static y:Komutlar.Kisayollar}" />
+        <MenuItem Header="_Güncellemeleri denetle…" Click="GuncellemeleriDenetle" />
+        <MenuItem Header="_Hakkında" Click="HakkindaGoster" />
+      </MenuItem>
+    </Menu>
+
+    <Border DockPanel.Dock="Bottom" Padding="12,6">
+      <TextBlock x:Name="Durum" Text="Hazır" TextWrapping="Wrap" />
+    </Border>
+
+    <Grid DockPanel.Dock="Top" Margin="12,8">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <!-- Tab sırası için ögeler okunma sırasıyla yazılır. -->
+      <Label Target="{Binding ElementName=AramaKutusu}" VerticalAlignment="Center">_Ara:</Label>
+      <TextBox x:Name="AramaKutusu" Grid.Column="1" AutomationProperties.Name="Başlıklarda ara" KeyDown="AramaTusu" TextChanged="AramaMetniDegisti" />
+      <CheckBox x:Name="IcindeAra" Grid.Column="2" Margin="12,0" VerticalAlignment="Center" KeyDown="AramaTusu"
+                Checked="AramaKipiDegisti" Unchecked="AramaKipiDegisti">Yazıların içinde ara</CheckBox>
+      <Button Grid.Column="3" Click="AraTiklandi">Ara</Button>
+    </Grid>
+
+    <Grid Margin="12,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="3*" MinWidth="160" /><ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="3*" MinWidth="160" /><ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="6*" MinWidth="220" />
+      </Grid.ColumnDefinitions>
+
+      <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="Konular" FontWeight="SemiBold" Margin="4" />
+        <TreeView x:Name="Agac" AutomationProperties.Name="Konular" SelectedItemChanged="KonuSecildi"
+                  PreviewKeyDown="AgacTusu" ContextMenuOpening="AgacMenusu" PreviewMouseRightButtonDown="AgacSagTiklandi" TextInput="AgacHarf">
+          <TreeView.ItemContainerStyle>
+            <Style TargetType="TreeViewItem" BasedOn="{StaticResource {x:Type TreeViewItem}}">
+              <Setter Property="IsExpanded" Value="{Binding Acik, Mode=TwoWay}" />
+              <Setter Property="IsSelected" Value="{Binding Secili, Mode=TwoWay}" />
+              <Setter Property="AutomationProperties.Name" Value="{Binding Baslik}" />
+              <EventSetter Event="Expanded" Handler="KonuGenisledi" />
+            </Style>
+          </TreeView.ItemContainerStyle>
+          <TreeView.ItemTemplate>
+            <HierarchicalDataTemplate ItemsSource="{Binding Altlar}">
+              <TextBlock Text="{Binding Baslik}" />
+            </HierarchicalDataTemplate>
+          </TreeView.ItemTemplate>
+        </TreeView>
+      </DockPanel>
+      <GridSplitter Grid.Column="1" Width="8" HorizontalAlignment="Center" Background="Transparent"
+                    Focusable="False" IsTabStop="False" AutomationProperties.Name="Bölüm ayırıcı" />
+
+      <DockPanel Grid.Column="2">
+        <TextBlock x:Name="ListeBasligi" DockPanel.Dock="Top" Text="Yazılar" FontWeight="SemiBold" Margin="4" TextWrapping="Wrap" />
+        <ListBox x:Name="Liste" AutomationProperties.Name="Yazılar" PreviewKeyDown="ListeTusu" ContextMenuOpening="ListeMenusu"
+                 MouseDoubleClick="ListeCift" TextSearch.TextPath="Baslik"
+                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ListBox.ItemContainerStyle>
+            <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+              <Setter Property="AutomationProperties.Name" Value="{Binding Okunus}" />
+            </Style>
+          </ListBox.ItemContainerStyle>
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <StackPanel>
+                <TextBlock Text="{Binding Baslik}" TextWrapping="Wrap" />
+                <TextBlock x:Name="EkMetin" Text="{Binding Ek}" FontSize="12" Opacity="0.8" TextWrapping="Wrap" />
+              </StackPanel>
+              <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Ek}" Value=""><Setter TargetName="EkMetin" Property="Visibility" Value="Collapsed" /></DataTrigger>
+              </DataTemplate.Triggers>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+      <GridSplitter Grid.Column="3" Width="8" HorizontalAlignment="Center" Background="Transparent"
+                    Focusable="False" IsTabStop="False" AutomationProperties.Name="Bölüm ayırıcı" />
+
+      <DockPanel Grid.Column="4">
+        <TextBlock x:Name="YaziYolu" DockPanel.Dock="Top" Text="Yazı metni" FontWeight="SemiBold" Margin="4" TextWrapping="Wrap" />
+        <Border x:Name="VideoAlani" DockPanel.Dock="Bottom" Height="230" Margin="0,8,0,0" Visibility="Collapsed" />
+        <TextBox x:Name="YaziMetni" AutomationProperties.Name="Yazı metni" IsReadOnly="True" IsReadOnlyCaretVisible="True"
+                 AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" FontSize="18"
+                 VerticalContentAlignment="Top" Padding="12" PreviewKeyDown="MetinTusu" ContextMenuOpening="SagTikAciliyor"
+                 PreviewMouseRightButtonDown="SagTiklandi"
+                 Text="Konular ağacından bir konu, ardından listeden bir yazı seçip Enter tuşuna basın." />
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</Window>

@@ -1,0 +1,157 @@
+using DinimizIslam.Cekirdek;
+
+namespace DinimizIslam.Arayuz;
+
+/// <summary>Bir ses türünü çalan altyapı. Bütün üyeler arayüz iş parçacığında kullanılır.</summary>
+public interface ISesMotoru
+{
+    event Action? Bitti;
+    event Action<string>? Hata;
+    bool Caliyor { get; }
+    TimeSpan Konum { get; set; }
+    TimeSpan Toplam { get; }
+    double Duzey { set; }
+    void Ac(Baglanti b, TimeSpan baslangic);
+    void Oynat();
+    void Duraklat();
+    void Kapat();
+}
+
+/// <summary>Yazılardaki sesleri ve videoları çalar. Bir bölüm bitince aynı yazıdaki sonrakine geçer.</summary>
+public sealed class SesOynatici
+{
+    private readonly ISesMotoru _mp3, _video;
+    private readonly Action<string> _bildir;
+    private readonly Func<Kullanici> _kullanici;
+    private readonly Func<int, Baglanti, string?> _yerel;
+    private ISesMotoru _motor;
+    private List<Baglanti> _liste = [];
+    private int _sira;
+    private bool _bitti;
+    private string? _baslik;
+
+    /// <param name="kullanici">Yedek geri yüklenince nesne değiştiği için her seferinde sorulur.</param>
+    /// <param name="yerel">Ses indirilmişse dosyasını verir.</param>
+    public SesOynatici(ISesMotoru mp3, ISesMotoru video, double duzey, Action<string> bildir,
+        Func<Kullanici> kullanici, Func<int, Baglanti, string?> yerel)
+    {
+        (_mp3, _video, _motor, _bildir, _kullanici, _yerel) = (mp3, video, mp3, bildir, kullanici, yerel);
+        Duzey = _mp3.Duzey = _video.Duzey = duzey;
+        foreach (var m in new[] { mp3, video })
+        {
+            m.Bitti += () =>
+            {
+                if (m != _motor || !Yuklu) return;
+                _kullanici().SesYeriSil(_liste[_sira].Adres);
+                _bitti = true; // Kapanırken "kaldığı yer" olarak yeniden yazılmasın.
+                bool dur = BolumSonundaDur;
+                BolumSonundaDur = false;
+                if (!dur && (SonrakineGec || Surekli) && _sira + 1 < _liste.Count) Baslat(_sira + 1);
+                else { Kapat(); if (!dur && SiraDisi?.Invoke(1) != true) _bildir("Ses bitti."); }
+            };
+            m.Hata += metin => { if (m == _motor && Yuklu) { Kapat(); _bildir(metin); } };
+        }
+    }
+
+    public int AtlamaSuresi { get; set; } = 10;
+    public bool SonrakineGec { get; set; } = true;
+    /// <summary>Art arda çalma açıkken yazının bölümleri, ayar ne olursa olsun birbirini izler.</summary>
+    public bool Surekli { get; set; }
+    /// <summary>Yazının ilk ya da son bölümünün dışına çıkılınca sorulur; art arda çalma bunu üstlenirse doğru döner.</summary>
+    public Func<int, bool>? SiraDisi { get; set; }
+    /// <summary>Uyku zamanlayıcısının "bu bölüm bitince" seçeneği. O zaman kimse uyandırılmasın diye haber de verilmez.</summary>
+    public bool BolumSonundaDur { get; set; }
+    public bool Caliyor => Yuklu && _motor.Caliyor;
+    public bool Yuklu => _liste.Count > 0;
+    public int YaziId { get; private set; }
+    public double Duzey { get; private set; }
+
+    public void Cal(int yaziId, List<Baglanti> sesler, int sira, string? baslik = null)
+    {
+        YeriSakla();
+        YaziId = yaziId;
+        (_liste, _baslik) = (sesler, baslik);
+        _bitti = true; // Önceki listenin yeri yukarıda saklandı.
+        Baslat(sira);
+    }
+
+    private void Baslat(int sira)
+    {
+        YeriSakla();
+        _motor.Kapat();
+        (_sira, _bitti) = (sira, false);
+        _motor = _liste[sira].Tur == BaglantiTuru.Video ? _video : _mp3;
+        var b = _liste[sira];
+        var bas = TimeSpan.FromSeconds(_kullanici().SesteDevam ? _kullanici().SesinYeri(b.Adres) : 0);
+        var yerel = _yerel(YaziId, b);
+        _bildir($"Çalıyor: {Ad}{(bas > TimeSpan.Zero ? $", kaldığı yerden, {Sure(bas)}" : "")}");
+        _motor.Ac(yerel is null ? b : b with { Adres = new Uri(yerel).AbsoluteUri }, bas);
+    }
+
+    /// <summary>Çalan sesin yerini kullanıcı bilgisine yazar; diske kaydetmez.</summary>
+    public void YeriSakla()
+    {
+        if (Yuklu && !_bitti) _kullanici().SesYeriYaz(_liste[_sira].Adres, _motor.Konum.TotalSeconds, _motor.Toplam.TotalSeconds);
+    }
+
+    public void BasaAl()
+    {
+        _kullanici().SesYeriSil(_liste[_sira].Adres);
+        _motor.Konum = TimeSpan.Zero;
+        if (!_motor.Caliyor) _motor.Oynat();
+        _bildir($"Baştan çalıyor: {Ad}");
+    }
+
+    /// <summary>Uyku zamanlayıcısı dolunca sessizce duraklatır.</summary>
+    public bool SessizDuraklat()
+    {
+        if (!Caliyor) return false;
+        _motor.Duraklat();
+        YeriSakla();
+        return true;
+    }
+
+    private string Ad => (_baslik is null || _baslik == _liste[_sira].Metin ? "" : $"{_baslik}, ") + _liste[_sira].Metin + (_liste.Count > 1 ? $", {_sira + 1} / {_liste.Count}" : "");
+
+    public void OynatDuraklat()
+    {
+        if (_motor.Caliyor) { _motor.Duraklat(); YeriSakla(); _bildir("Duraklatıldı."); }
+        else { _motor.Oynat(); _bildir("Devam ediyor."); }
+    }
+
+    public void BolumDegistir(int yon)
+    {
+        int yeni = _sira + yon;
+        if ((yeni < 0 || yeni >= _liste.Count) && SiraDisi?.Invoke(yon) == true) return;
+        if (yeni < 0) _bildir("İlk bölümdesiniz.");
+        else if (yeni >= _liste.Count) _bildir("Son bölümdesiniz.");
+        else Baslat(yeni);
+    }
+
+    public void Durdur() { Kapat(); _bildir("Ses durduruldu."); }
+
+    private void Kapat() { YeriSakla(); _liste = []; YaziId = 0; BolumSonundaDur = false; _motor.Kapat(); }
+
+    public void Atla(int yon)
+    {
+        var yeni = _motor.Konum + TimeSpan.FromSeconds(yon * AtlamaSuresi);
+        if (yeni < TimeSpan.Zero) yeni = TimeSpan.Zero;
+        if (_motor.Toplam > TimeSpan.Zero && yeni > _motor.Toplam) yeni = _motor.Toplam;
+        _motor.Konum = yeni;
+        _bildir(Sure(yeni));
+    }
+
+    public void DuzeyKoy(double duzey) => Duzey = _mp3.Duzey = _video.Duzey = Math.Clamp(Math.Round(duzey, 1), 0, 1);
+
+    public void SesAyarla(double fark)
+    {
+        DuzeyKoy(Duzey + fark);
+        _bildir($"Ses düzeyi yüzde {Duzey * 100:F0}");
+    }
+
+    public void Bilgi(string ek) => _bildir($"{Ad}, {Sure(_motor.Konum)}"
+        + (_motor.Toplam > TimeSpan.Zero ? $" / {Sure(_motor.Toplam)}" : "") + (_motor.Caliyor ? "" : ", duraklatıldı") + ek);
+
+    public static string Sure(TimeSpan t) => t.TotalHours >= 1 ? $"{(int)t.TotalHours} saat {t.Minutes} dakika {t.Seconds} saniye"
+        : t.Minutes > 0 ? $"{t.Minutes} dakika {t.Seconds} saniye" : $"{t.Seconds} saniye";
+}

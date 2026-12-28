@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>DinimizIslam.Cekirdek</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="AngleSharp" Version="1.*" />
+    <EmbeddedResource Include="Veri\dizin.json" LogicalName="dizin.json" Condition="Exists('Veri\dizin.json')" />
+  </ItemGroup>
+</Project>

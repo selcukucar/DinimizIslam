@@ -1,0 +1,5 @@
+bin/
+obj/
+yayin/
+.vs/
+*.user

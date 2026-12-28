@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+    <AssemblyName>DinimizIslam</AssemblyName>
+    <RootNamespace>DinimizIslam.Arayuz</RootNamespace>
+    <Version>0.9.5</Version>
+    <Authors>Selçuk Uçar</Authors>
+    <Copyright>© 2026 Selçuk Uçar</Copyright>
+    <Product>Dinimiz İslam</Product>
+    <NeutralLanguage>tr-TR</NeutralLanguage>
+    <SatelliteResourceLanguages>tr</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup><PackageReference Include="Microsoft.Web.WebView2" Version="1.*" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="..\Cekirdek\DinimizIslam.Cekirdek.csproj" /></ItemGroup>
+</Project>

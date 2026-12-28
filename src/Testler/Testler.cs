@@ -1,0 +1,781 @@
+using System.Net;
+using DinimizIslam.Cekirdek;
+
+namespace DinimizIslam.Testler;
+
+public class AyristiriciTestleri
+{
+    private static string YaziHtml(string icerik) => $"""
+        <div class="breadcrumb"><a href='detay.asp?id=26' class='yol'>Üst konu</a> &gt; <a href='detay.asp?Aid=5' class='yol'>Örnek yazı</a></div>
+        <h1 class="baslik">Örnek yazı</h1><div class="metin" id="content">{icerik}</div>
+        """;
+
+    private static Yazi Coz(string icerik) => Ayristirici.Yazi(YaziHtml(icerik), 5, "x");
+
+    [Fact]
+    public void Yazi_baslik_yol_ve_metni_ayrilir()
+    {
+        var y = Coz("<style>.a{color:red}</style><p>Bir&nbsp; <b>iki</b><br>\r\nüç</p><script>x()</script><p>d&ouml;rt</p>");
+        Assert.Equal("Örnek yazı", y.Baslik);
+        Assert.Equal("Üst konu", y.KonuYolu);
+        Assert.Equal("Bir iki\nüç\ndört", y.Metin);
+    }
+
+    [Fact]
+    public void Gorunmez_karakterler_atilir() => Assert.Equal("namaz", Coz("na\u00ADm\u200Baz").Metin);
+
+    [Fact]
+    public void Liste_ve_tablo_okunur_kalir() =>
+        Assert.Equal("• a\n• b\n1 2\n3 4", Coz("<ul><li>a</li><li>b</li></ul><table><tr><td>1</td><td>2</td></tr><tr><td>3</td><td>4</td></tr></table>").Metin);
+
+    [Fact]
+    public void Baglantilar_turune_ayrilir()
+    {
+        var b = Coz("""
+            <a href="detay.asp?Aid=7">yazı</a><a href="https://dinimizislam.com/detay.asp?id=8">konu</a>
+            <a href="Download/a.mp3">ses</a><iframe src="//www.youtube.com/embed/x"></iframe>
+            <a href="javascript:kotu()">js</a><a href="file:///c:/x.exe">dosya</a><a href="#ust">üst</a><a href="https://baska.com/detay.asp?Aid=9">dış</a>
+            """).Baglantilar;
+        Assert.Equal([BaglantiTuru.Yazi, BaglantiTuru.Konu, BaglantiTuru.Ses, BaglantiTuru.Dis, BaglantiTuru.Dis], b.Select(x => x.Tur));
+        Assert.Equal((7, 8), (b[0].Id, b[1].Id));
+    }
+
+    [Fact]
+    public void Youtube_yonlendirmesi_konu_sayilmaz()
+    {
+        var k = Ayristirici.Konu("<div class='breadcrumb'><a class='menu-alt' href='https://dinimizislam.com/detay.asp?id=14981&v=yt'>Video</a></div>", "x");
+        Assert.Equal(new Oge(OgeTuru.Dis, 0, "Video", "https://dinimizislam.com/detay.asp?id=14981&v=yt"), Assert.Single(k.Ogeler));
+    }
+
+    [Theory]
+    [InlineData("https://www.youtube.com/embed/wUsTl3QQVX8?rel=0&autoplay=1", "youtube", "wUsTl3QQVX8")]
+    [InlineData("https://www.youtube.com/watch?t=5&v=wUsTl3QQVX8", "youtube", "wUsTl3QQVX8")]
+    [InlineData("https://youtu.be/wUsTl3QQVX8?t=3", "youtube", "wUsTl3QQVX8")]
+    [InlineData("https://player.vimeo.com/video/123?title=0", "vimeo", "123")]
+    [InlineData("https://www.youtube.com/embed/videoseries?list=PL1", null, null)]
+    [InlineData("https://www.youtube.com/@dinimizislamtv", null, null)]
+    [InlineData("https://kotu.com/embed/wUsTl3QQVX8", null, null)]
+    public void Video_adresi_taninir(string adres, string? site, string? kod)
+    {
+        var v = Ayristirici.Video(new Uri(adres));
+        Assert.Equal((site, kod), (v?.Site, v?.Kod));
+    }
+
+    [Fact]
+    public void Gomulu_video_ses_sayilir_ve_basligi_alir()
+    {
+        var y = Coz("""<iframe src="https://www.youtube.com/embed/wUsTl3QQVX8?rel=0"></iframe><audio><source src="Download/a.mp3"></audio>""");
+        Assert.Equal([(BaglantiTuru.Video, "Örnek yazı"), (BaglantiTuru.Ses, "a.mp3")], y.Sesler.Select(s => (s.Tur, s.Metin)));
+    }
+
+    [Fact]
+    public void Eski_surumun_kaydi_da_video_olarak_okunur()
+    {
+        var klasor = Directory.CreateTempSubdirectory("di-test").FullName;
+        File.WriteAllText(Path.Combine(klasor, "3.json"), """
+            {"Id":3,"Baslik":"5. Cüz","KonuYolu":"","Metin":"m","Baglantilar":[{"Tur":3,"Metin":"Video","Adres":"https://www.youtube.com/embed/wUsTl3QQVX8","Id":0}]}
+            """);
+        var y = new YaziDeposu(new SiteIstemcisi(), klasor).Kayitli(3);
+        Directory.Delete(klasor, true);
+        Assert.Equal((BaglantiTuru.Video, "5. Cüz"), (y!.Sesler[0].Tur, y.Sesler[0].Metin));
+    }
+
+    [Fact]
+    public void Yapi_taninmazsa_hata_verilir() =>
+        Assert.Throws<YapiDegismisException>(() => Ayristirici.Yazi("<p>bambaşka</p>", 1, "x"));
+}
+
+public class DizinTestleri
+{
+    private static string KonuHtml(string ogeler, string sayfalar = "") =>
+        $"<div class='breadcrumb'><a class='yol' href='#'>K</a>{ogeler}{sayfalar}</div>";
+
+    private static string Bag(string q, string ad) => $"<a href='https://dinimizislam.com/detay.asp?{q}' class='menu-alt'>{ad}</a>";
+
+    [Fact]
+    public async Task Sayfalama_alt_konu_ve_dongu_dogru_islenir()
+    {
+        var site = new Dictionary<string, string>
+        {
+            [""] = "<a href='detay.asp?id=1'>Bir</a><a href='https://dinimizislam.com/detay.asp?id=99'>Reklam</a>",
+            ["detay.asp?id=1"] = KonuHtml(Bag("id=2", "İki") + Bag("Aid=10", "On") + Bag("id=404", "Yok"), "<a class='link-blue' href='detay.asp?id=1&pg=2'>2</a>"),
+            ["detay.asp?id=1&pg=2"] = KonuHtml(Bag("Aid=11", "On bir")),
+            ["detay.asp?id=2"] = KonuHtml(Bag("id=1", "Geri"))
+        };
+        var d = await DizinServisi.SitedenOlustur((a, _) => site.TryGetValue(a, out var h)
+            ? Task.FromResult(h) : throw new SayfaYokException(a), beklemeMs: 0);
+        Assert.Equal([1], d.Kokler);
+        Assert.Equal([1, 2], d.Konular.Keys.Order());
+        Assert.Equal(["İki", "On", "On bir"], d.Konular[1].Ogeler.Select(o => o.Baslik));
+        Assert.Equal(2, d.YaziSayisi);
+    }
+
+    [Fact]
+    public async Task Konu_indirilemezse_yarim_dizin_donmez() =>
+        await Assert.ThrowsAsync<HttpRequestException>(() => DizinServisi.SitedenOlustur(
+            (a, _) => a == "" ? Task.FromResult("<a href='detay.asp?id=1'>Bir</a>") : throw new HttpRequestException(), beklemeMs: 0));
+
+    [Fact]
+    public void Konunun_alt_yazilari_dongude_takilmadan_toplanir()
+    {
+        Oge Y(int i) => new(OgeTuru.Yazi, i, ""); Oge K(int i) => new(OgeTuru.Konu, i, "");
+        var d = new Dizin { Konular = { [1] = new(1, "", [Y(10), K(2)]), [2] = new(2, "", [Y(11), Y(10), K(1)]), [3] = new(3, "", [Y(12)]) } };
+        Assert.Equal([10, 11], d.AltYazilar(1));
+    }
+
+    [Fact]
+    public void Kok_cikarilinca_yalniz_ona_bagli_konular_gider()
+    {
+        Konu K(int id, params int[] alt) => new(id, "K" + id, alt.Select(a => new Oge(OgeTuru.Konu, a, "K" + a)).ToList());
+        var d = new Dizin { Kokler = [1, 2], Konular = { [1] = K(1, 3), [2] = K(2, 3, 4), [3] = K(3), [4] = K(4, 2) } };
+        DizinServisi.KokuCikar(d, 2);
+        Assert.Equal([1], d.Kokler);
+        Assert.Equal([1, 3], d.Konular.Keys.Order());
+    }
+
+    [Fact]
+    public void Uygulamayla_gelen_dizin_dolu()
+    {
+        var d = new DizinServisi(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json")).Yukle();
+        Assert.True(d.Kokler.Count >= 30);
+        Assert.DoesNotContain(5544, d.Kokler);
+        Assert.True(d.YaziSayisi > 5000);
+    }
+}
+
+public class AramaTestleri
+{
+    private static readonly Arama A = new(new Dizin
+    {
+        Kokler = [1],
+        Konular = { [1] = new Konu(1, "Kur’an-ı kerim", [new(OgeTuru.Yazi, 1, "Zekâtın Önemi"), new(OgeTuru.Yazi, 2, "İmanın şartı"), new(OgeTuru.Yazi, 3, "Önemi olan zekât")]) }
+    });
+
+    [Theory]
+    [InlineData("zekat onemi", 2)]
+    [InlineData("IMANIN SARTI", 1)]
+    [InlineData("İMAN", 1)]
+    [InlineData("kuranı kerim", 1)]
+    [InlineData("kuran", 1)]
+    [InlineData("  ", 0)]
+    [InlineData("yokki", 0)]
+    public void Turkce_farklari_onemsenmez(string sorgu, int adet) => Assert.Equal(adet, A.Bul(sorgu).Count);
+
+    [Fact]
+    public void Basta_gecen_once_gelir() => Assert.Equal(1, A.Bul("zekat")[0].Oge.Id);
+}
+
+public class DepoTestleri
+{
+    private sealed class Sahte(Func<HttpResponseMessage> yanit) : HttpMessageHandler
+    {
+        public int Sayac;
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken c) { Sayac++; return Task.FromResult(yanit()); }
+    }
+
+    [Fact]
+    public async Task Acilan_yazi_internetsiz_de_okunur()
+    {
+        var klasor = Directory.CreateTempSubdirectory("di-test").FullName;
+        try
+        {
+            var iyi = new Sahte(() => new(HttpStatusCode.OK) { Content = new StringContent("<h1 class='baslik'>B</h1><div id='content'>metin</div>") });
+            Assert.Equal("metin", (await new YaziDeposu(new SiteIstemcisi(iyi), klasor).YaziAl(1)).Metin);
+
+            File.SetLastWriteTimeUtc(Path.Combine(klasor, "1.json"), DateTime.UtcNow.AddDays(-30));
+            var kopuk = new Sahte(() => throw new HttpRequestException());
+            var depo = new YaziDeposu(new SiteIstemcisi(kopuk), klasor);
+            var acilis = depo.YaziAl(1);
+            Assert.True(acilis.IsCompletedSuccessfully); // İnternet beklenmez.
+            Assert.Equal("metin", (await acilis).Metin);
+            await depo.SonTazeleme;
+            Assert.Equal(3, kopuk.Sayac);
+        }
+        finally { Directory.Delete(klasor, true); }
+    }
+
+    [Fact]
+    public async Task Site_disina_yonlendirme_izlenmez()
+    {
+        var s = new Sahte(() => new(HttpStatusCode.Redirect) { Headers = { Location = new Uri("https://www.youtube.com/watch?v=1") } });
+        await Assert.ThrowsAsync<DisAdresException>(() => new SiteIstemcisi(s).SayfaAl("detay.asp?Aid=1"));
+        Assert.Equal(1, s.Sayac);
+    }
+
+    [Fact]
+    public async Task Olmayan_sayfa_tekrar_denenmez()
+    {
+        var yok = new Sahte(() => new(HttpStatusCode.NotFound));
+        await Assert.ThrowsAsync<SayfaYokException>(() => new SiteIstemcisi(yok).SayfaAl("detay.asp?Aid=1"));
+        Assert.Equal(1, yok.Sayac);
+    }
+}
+
+public class IcerikTestleri : IDisposable
+{
+    private readonly string _klasor = Directory.CreateTempSubdirectory("di-test").FullName;
+    public void Dispose() => Directory.Delete(_klasor, true);
+
+    private sealed class Site : HttpMessageHandler
+    {
+        public readonly List<string> Istekler = [];
+        public bool Kopuk;
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken c)
+        {
+            lock (Istekler) Istekler.Add(r.RequestUri!.Query);
+            if (Kopuk) throw new HttpRequestException();
+            var no = r.RequestUri!.Query.Split('=')[1];
+            return Task.FromResult(no == "404" ? new HttpResponseMessage(HttpStatusCode.NotFound) : new(HttpStatusCode.OK)
+            { Content = new StringContent($"<h1 class='baslik'>Yazı {no}</h1><div id='content'>{(no == "1" ? "Malın zekâtı kırkta birdir" : "Birdirbir oyunu ve zekâtı")}</div>") });
+        }
+    }
+
+    [Fact]
+    public async Task Toplu_indirme_eksikleri_tamamlar_ve_icerik_aranir()
+    {
+        var site = new Site();
+        var depo = new YaziDeposu(new SiteIstemcisi(site), _klasor);
+        Assert.Equal((2, 1), await depo.TumunuIndir([1, 2, 404], null, 0));
+        site.Istekler.Clear();
+        await depo.TumunuIndir([1, 2], null, 0);
+        Assert.Empty(site.Istekler);
+
+        var arama = new IcerikArama(depo);
+        Assert.Equal([1], arama.Bul("KIRKTA zekati").Bulunan.Select(o => o.Id));
+        Assert.Equal((2, 2), (arama.Bul("zekat").Bulunan.Count, arama.Bul("zekat").Taranan));
+        Assert.Empty(arama.Bul("katı").Bulunan); // Kelime ortasından eşleşmez.
+        Assert.Empty(arama.Bul(" ").Bulunan);
+
+        var yabanci = Path.Combine(_klasor, "notlarim.json");
+        File.WriteAllText(yabanci, "x");
+        Assert.Equal(2, depo.KayitlilariSil());
+        Assert.True(File.Exists(yabanci));
+        Assert.Equal(0, arama.Bul("zekat").Taranan);
+    }
+
+    [Fact]
+    public async Task Toplu_indirme_baglanti_kopunca_durur() => await Assert.ThrowsAsync<HttpRequestException>(() =>
+        new YaziDeposu(new SiteIstemcisi(new Site { Kopuk = true }), _klasor).TumunuIndir([1], null, 0));
+
+    [Theory]
+    [InlineData("Kur’an-ı kerim ve ZEKÂT. Zekât.", "zekat", new[] { 18, 25 })]
+    [InlineData("a - İman şartı", "iman sarti", new[] { 4 })]
+    [InlineData("şart ve iman", "iman sart", new[] { 0, 8 })]
+    [InlineData("abc", "x", new int[0])]
+    public void Eslesme_asil_metindeki_yeri_verir(string metin, string sorgu, int[] yerler) => Assert.Equal(yerler, Sade.Yerler(metin, sorgu));
+
+    [Fact]
+    public void Kullanici_bilgisi_saklanir_ve_gecmis_sinirlidir()
+    {
+        var dosya = Path.Combine(_klasor, "kullanici.json");
+        var k = new Kullanici { YaziBoyutu = 24 };
+        for (int i = 0; i < 150; i++) k.Okundu(i, "b", i);
+        k.Okundu(120, "b", 7);
+        Assert.True(k.SikDegistir(5, "Beş"));
+        Assert.True(k.Kaydet(dosya));
+        var y = Kullanici.Yukle(dosya);
+        Assert.Equal((Kullanici.EnCokGecmis, 120, 7), (y.Gecmis.Count, y.Gecmis[0].Id, y.KalinanYer(120)));
+        Assert.True(y.SikMi(5));
+        Assert.Equal(24, y.YaziBoyutu);
+        Assert.False(y.SikDegistir(5, "Beş"));
+    }
+
+    [Fact]
+    public void Bozuk_kullanici_dosyasi_silinmez()
+    {
+        var dosya = Path.Combine(_klasor, "kullanici.json");
+        File.WriteAllText(dosya, "{bozuk");
+        Assert.Empty(Kullanici.Yukle(dosya).Gecmis);
+        Assert.Equal("{bozuk", File.ReadAllText(dosya + ".bozuk"));
+    }
+}
+
+public class AyarTestleri : IDisposable
+{
+    private readonly string _dosya = Path.GetTempFileName();
+    public void Dispose() { File.Delete(_dosya); File.Delete(_dosya + ".bozuk"); }
+
+    private static readonly Dictionary<string, string[]> V = new() { ["Ara"] = ["Ctrl+F"], ["Oynat"] = ["F8"], ["Buyut"] = ["Ctrl+Add", "Ctrl+OemPlus"] };
+
+    [Fact]
+    public void Kullanicinin_kisayolu_onceliklidir_ve_cakisma_olmaz()
+    {
+        var g = KisayolCozucu.Coz(V, new Dictionary<string, string> { ["Oynat"] = "Ctrl+F", ["Buyut"] = "", ["Eski"] = "F2" });
+        Assert.Equal(["Ctrl+F"], g["Oynat"]);
+        Assert.Empty(g["Ara"]);
+        Assert.Empty(g["Buyut"]);
+        Assert.Equal(3, g.Count);
+        Assert.Equal("Oynat", KisayolCozucu.Kullanan(g, "Ctrl+F"));
+        Assert.Equal(V["Buyut"], KisayolCozucu.Coz(V, new Dictionary<string, string>())["Buyut"]);
+    }
+
+    [Fact]
+    public void Eski_surumun_dosyasi_varsayilan_ayarlarla_acilir()
+    {
+        File.WriteAllText(_dosya, """{"SikKullanilanlar":[],"Gecmis":[],"YaziBoyutu":18,"SesDuzeyi":0.5}""");
+        var k = Kullanici.Yukle(_dosya);
+        Assert.True(k is { SesHaberi: true, KonuSayisiHaberi: true, SonrakineGec: true, AtlamaSuresi: 10, AcilistaDevam: false, Tema: Tema.Sistem });
+    }
+
+    [Theory]
+    [InlineData("{}")]
+    [InlineData("[]")]
+    [InlineData("merhaba")]
+    [InlineData("""{"SikKullanilanlar":null,"Gecmis":[]}""")]
+    public void Yedek_olmayan_dosya_kabul_edilmez(string icerik)
+    {
+        File.WriteAllText(_dosya, icerik);
+        Assert.ThrowsAny<System.Text.Json.JsonException>(() => Kullanici.YedektenOku(_dosya));
+    }
+
+    [Fact]
+    public void Yedek_kisayollarla_birlikte_geri_gelir()
+    {
+        var k = new Kullanici { Tema = Tema.Koyu, Kisayollar = { ["Oynat"] = "Ctrl+Shift+P" } };
+        k.SikDegistir(4, "Dört");
+        k.Kaydet(_dosya);
+        var y = Kullanici.YedektenOku(_dosya);
+        Assert.Equal((Tema.Koyu, "Ctrl+Shift+P", true), (y.Tema, y.Kisayollar["Oynat"], y.SikMi(4)));
+    }
+}
+
+public class YerImiTestleri
+{
+    private const string Metin = "Başlık\nBirinci paragraf burada.\nİkinci paragraf orada.";
+
+    [Fact]
+    public void Kelimenin_basina_alinir_ve_satiri_alintilar()
+    {
+        var y = YerImi.Yap(1, "Başlık", Metin, Metin.IndexOf("ragraf", StringComparison.Ordinal), " not ");
+        Assert.Equal((Metin.IndexOf("paragraf", StringComparison.Ordinal), "paragraf burada.", "not"), (y.Konum, y.Alinti, y.Not));
+    }
+
+    [Fact]
+    public void Satir_ve_metin_sonunda_bos_kalmaz()
+    {
+        Assert.Equal("burada.", YerImi.Yap(1, "", Metin, Metin.IndexOf("\nİkinci", StringComparison.Ordinal)).Alinti);
+        Assert.Equal("orada.", YerImi.Yap(1, "", Metin, Metin.Length).Alinti);
+        Assert.Equal(0, YerImi.Yap(1, "", "", 5).Konum);
+    }
+
+    [Fact]
+    public void Yazi_degisirse_yeri_yeniden_bulunur()
+    {
+        var y = YerImi.Yap(1, "", Metin, Metin.IndexOf("İkinci", StringComparison.Ordinal));
+        var yeni = "Başlık\nEklenen satır.\n" + Metin[7..];
+        Assert.Equal(yeni.IndexOf("İkinci", StringComparison.Ordinal), y.Yer(yeni));
+        Assert.Equal(3, y.Yer("abc"));
+    }
+}
+
+public class YeniYaziTestleri : IDisposable
+{
+    private readonly string _dosya = Path.GetTempFileName();
+    public void Dispose() => File.Delete(_dosya);
+
+    private static Oge Y(int id) => new(OgeTuru.Yazi, id, $"Yazı {id}");
+    private static Dizin D(params int[] nolar) => new() { Kokler = [1], Konular = { [1] = new(1, "K", nolar.Select(Y).ToList()) } };
+
+    [Fact]
+    public void Son_guncellenenler_ana_sayfadan_okunur() => Assert.Equal([new Oge(OgeTuru.Yazi, 3, "Üç")], Ayristirici.SonGuncellenenler(
+        "<a href='detay.asp?Aid=9'>başka</a><a class='son-eklenen' href='detay.asp?Aid=3'> Üç </a><a class='son-eklenen' href='detay.asp?Aid=3'>Üç</a>"));
+
+    [Fact]
+    public void Ilk_denetimde_haber_verilmez_sonra_yalniz_yeniler_sayilir()
+    {
+        var y = new YeniYazilar(_dosya);
+        Assert.Equal(0, y.Ekle([Y(1), Y(2)], DateTime.UtcNow));
+        Assert.Equal(1, new YeniYazilar(_dosya).Ekle([Y(3), Y(1)], DateTime.UtcNow));
+        Assert.Equal([3, 1, 2], new YeniYazilar(_dosya).Liste.Select(x => x.Id));
+    }
+
+    [Fact]
+    public void Dizin_farki_yalniz_yeni_yazilardir() => Assert.Equal([3], YeniYazilar.Fark(D(1, 2), D(2, 3)).Select(o => o.Id));
+
+    [Fact]
+    public void Gunun_yazisi_gun_boyunca_ayni_ve_okunmamistir()
+    {
+        var d = D(Enumerable.Range(1, 500).ToArray());
+        var gun = new DateOnly(2026, 12, 27);
+        var ilk = YeniYazilar.GununYazisi(d, gun, new HashSet<int>())!;
+        Assert.Equal(ilk, YeniYazilar.GununYazisi(d, gun, new HashSet<int> { 1000 }));
+        Assert.NotEqual(ilk, YeniYazilar.GununYazisi(d, gun, new HashSet<int> { ilk.Id }));
+        Assert.True(Enumerable.Range(0, 30).Select(i => YeniYazilar.GununYazisi(d, gun.AddDays(i), new HashSet<int>())!.Id).Distinct().Count() > 20);
+        Assert.Null(YeniYazilar.GununYazisi(new Dizin(), gun, new HashSet<int>()));
+    }
+}
+
+public class SesTestleri : IDisposable
+{
+    private readonly string _klasor = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+    public void Dispose() { if (Directory.Exists(_klasor)) Directory.Delete(_klasor, true); }
+
+    private sealed class Sunucu(Func<Uri, HttpResponseMessage> yanit) : HttpMessageHandler
+    {
+        public List<Uri> Istekler { get; } = [];
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage i, CancellationToken c)
+        { lock (Istekler) Istekler.Add(i.RequestUri!); return Task.FromResult(yanit(i.RequestUri!)); }
+    }
+
+    private static Baglanti Ses(string ad) => new(BaglantiTuru.Ses, ad, $"https://dinimizislam.com/{ad}.mp3");
+
+    private static HttpResponseMessage Dosya(byte[] b, string tur = "audio/mpeg", long? boy = null)
+    {
+        var icerik = new StreamContent(new MemoryStream(b));
+        icerik.Headers.ContentType = new(tur);
+        icerik.Headers.ContentLength = boy ?? b.Length;
+        return new(HttpStatusCode.OK) { Content = icerik };
+    }
+
+    [Fact]
+    public async Task Ses_iner_ikinci_kez_istenmez_ve_silinir()
+    {
+        var s = new Sunucu(_ => Dosya([1, 2, 3]));
+        var d = new SesDeposu(new SiteIstemcisi(s), _klasor);
+        await d.Indir(7, [Ses("a"), Ses("b")], null, default);
+        await d.Indir(7, [Ses("a"), Ses("b")], null, default);
+        Assert.Equal(2, s.Istekler.Count);
+        Assert.Equal([1, 2, 3], File.ReadAllBytes(d.Yerel(7, Ses("a"))!));
+        Assert.Null(d.Yerel(8, Ses("a")));
+        Assert.Equal([7], d.Yazilar());
+        Assert.Equal((2, 6L), d.Bilgi());
+        Assert.Equal((2, 0), d.Sil(7));
+        Assert.Empty(d.Yazilar());
+    }
+
+    [Theory]
+    [InlineData("audio/mpeg", 10L)]
+    [InlineData("text/html", null)]
+    public async Task Eksik_ya_da_ses_olmayan_dosya_saklanmaz(string tur, long? boy)
+    {
+        var d = new SesDeposu(new SiteIstemcisi(new Sunucu(_ => Dosya([1, 2, 3], tur, boy))), _klasor);
+        await Assert.ThrowsAnyAsync<Exception>(() => d.Indir(7, [Ses("a")], null, default));
+        Assert.Empty(d.Yazilar());
+        if (Directory.Exists(_klasor)) Assert.Empty(Directory.GetFiles(_klasor, "*", SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task Yonlenen_satirin_hedefi_bulunur_ve_dis_siteye_baglanilmaz()
+    {
+        var s = new Sunucu(u => new(HttpStatusCode.Redirect) { Headers = { Location = new Uri(u.Query.Contains("v=yt")
+            ? "https://www.youtube.com/watch?v=q8SBUb5H5-g" : "https://dinimizislam.com/detay.asp?Aid=3574") } });
+        var site = new SiteIstemcisi(s);
+        Assert.Equal((OgeTuru.Yazi, 3574), Ayristirici.YerelSayfa(await site.HedefBul("detay.asp?id=454&v=out")));
+        Assert.Equal("q8SBUb5H5-g", Ayristirici.Video(await site.HedefBul("detay.asp?id=1&v=yt"))!.Value.Kod);
+        Assert.Equal(2, s.Istekler.Count);
+    }
+
+    [Fact]
+    public void Seste_kalinan_yer_saklanir()
+    {
+        var k = new Kullanici();
+        List<Baglanti> l = [Ses("a"), Ses("b"), Ses("c")];
+        Assert.Equal(0, k.KalinanSes(l));
+        k.SesYeriYaz(l[1].Adres, 65.04, 100);
+        k.SesYeriYaz(l[2].Adres, 3, 100);
+        Assert.Equal((1, 65.0), (k.KalinanSes(l), k.SesinYeri(l[1].Adres)));
+        k.SesYeriYaz(l[1].Adres, 98, 100);
+        Assert.Empty(k.SesYerleri);
+    }
+}
+
+public class OynaticiTestleri
+{
+    private sealed class Motor : Arayuz.ISesMotoru
+    {
+        public event Action? Bitti;
+        public event Action<string>? Hata;
+        public string? Adres;
+        public bool Caliyor { get; private set; }
+        public TimeSpan Konum { get; set; }
+        public TimeSpan Toplam => TimeSpan.FromMinutes(10);
+        public double Duzey { get; set; }
+        public void Ac(Baglanti b, TimeSpan baslangic) => (Adres, Konum, Caliyor) = (b.Adres, baslangic, true);
+        public void Oynat() => Caliyor = true;
+        public void Duraklat() => Caliyor = false;
+        public void Kapat() => (Adres, Konum, Caliyor) = (null, TimeSpan.Zero, false);
+        public void Bit() { Konum = Toplam; Bitti?.Invoke(); }
+        public void Kop() => Hata?.Invoke("koptu");
+    }
+
+    private readonly Motor _m = new(), _v = new();
+    private readonly Kullanici _k = new();
+    private readonly List<string> _haber = [];
+    private readonly Arayuz.SesOynatici _o;
+    private static readonly List<Baglanti> L = [new(BaglantiTuru.Ses, "A", "https://x/a.mp3"), new(BaglantiTuru.Video, "B", "https://x/b")];
+
+    public OynaticiTestleri() => _o = new(_m, _v, 0, _haber.Add, () => _k, (id, b) => id == 9 && b.Metin == "A" ? @"C:\s\a.mp3" : null);
+
+    [Fact]
+    public void Bolum_bitince_sonrakine_gecer_ve_biten_ses_saklanmaz()
+    {
+        _o.Cal(1, L, 0);
+        _m.Bit();
+        Assert.Equal((null, "https://x/b"), (_m.Adres, _v.Adres));
+        _v.Bit();
+        Assert.False(_o.Yuklu);
+        Assert.Empty(_k.SesYerleri);
+        Assert.Equal("Ses bitti.", _haber[^1]);
+    }
+
+    [Fact]
+    public void Durdurulan_ve_degistirilen_ses_kaldigi_yerden_surer()
+    {
+        _o.Cal(1, L, 0);
+        _m.Konum = TimeSpan.FromSeconds(90);
+        _o.BolumDegistir(1);
+        _v.Konum = TimeSpan.FromSeconds(40);
+        _o.Durdur();
+        Assert.Equal(1, _k.KalinanSes(L));
+        _o.Cal(1, L, 0);
+        Assert.Equal(90, _m.Konum.TotalSeconds);
+        _o.BasaAl();
+        Assert.Equal(0, _m.Konum.TotalSeconds);
+        Assert.Equal(0, _k.SesinYeri(L[0].Adres));
+    }
+
+    [Fact]
+    public void Baglanti_kopunca_kalinan_yer_kaybolmaz()
+    {
+        _o.Cal(1, L, 0);
+        _m.Konum = TimeSpan.FromSeconds(90);
+        _m.Kop();
+        Assert.Equal(90, _k.SesinYeri(L[0].Adres));
+    }
+
+    [Fact]
+    public void Uyku_bu_bolum_bitince_sessizce_durur_ve_bir_kerelik_olur()
+    {
+        _o.Cal(1, L, 0);
+        _o.BolumSonundaDur = true;
+        int n = _haber.Count;
+        _m.Bit();
+        Assert.Equal((false, false, n), (_o.Yuklu, _o.BolumSonundaDur, _haber.Count));
+    }
+
+    [Fact]
+    public void Uyku_suresi_dolunca_sessizce_duraklar()
+    {
+        Assert.False(_o.SessizDuraklat());
+        _o.Cal(1, L, 0);
+        _m.Konum = TimeSpan.FromSeconds(90);
+        int n = _haber.Count;
+        Assert.True(_o.SessizDuraklat());
+        Assert.Equal((false, 90.0, n), (_o.Caliyor, _k.SesinYeri(L[0].Adres), _haber.Count));
+    }
+
+    [Fact]
+    public void Art_arda_calarken_son_bolumden_sonra_siradaki_istenir()
+    {
+        var yonler = new List<int>();
+        _o.SiraDisi = y => { yonler.Add(y); return true; };
+        (_o.SonrakineGec, _o.Surekli) = (false, true);
+        _o.Cal(1, L, 0, "Yazı");
+        Assert.Equal("Çalıyor: Yazı, A, 1 / 2", _haber[^1]);
+        _o.BolumDegistir(-1);
+        _m.Bit();
+        Assert.True(_o.Yuklu);
+        _v.Bit();
+        Assert.Equal([-1, 1], yonler);
+        Assert.DoesNotContain("Ses bitti.", _haber);
+        _o.Cal(1, L, 1);
+        _o.BolumSonundaDur = true;
+        _v.Bit();
+        Assert.Equal(2, yonler.Count);
+    }
+
+    [Fact]
+    public void Indirilmis_ses_dosyadan_calar()
+    {
+        _o.Cal(9, L, 0);
+        Assert.StartsWith("file:///", _m.Adres);
+    }
+}
+
+public class VideoArsiviTestleri
+{
+    private static Dizin Kur()
+    {
+        var d = new DizinServisi(Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json")).Yukle();
+        VideoArsivi.Ekle(d, new DateOnly(2026, 12, 26));
+        return d;
+    }
+
+    private static Konu Alt(Dizin d, Konu k, string ad) => d.Konular[k.Ogeler.Single(o => o.Baslik == ad).Id];
+
+    [Fact]
+    public void Videolar_program_yil_ay_ve_gunle_gezilir()
+    {
+        var d = Kur();
+        Assert.Equal(VideoArsivi.Kok, d.Kokler[^1]);
+        var ana = d.Konular[VideoArsivi.Kok];
+        Assert.Equal(["Huzura Doğru", "İslam ve Toplum", "Gönül Pınarı"], ana.Ogeler.Take(3).Select(o => o.Baslik));
+        var hd = Alt(d, ana, "Huzura Doğru");
+        Assert.Equal(46, Alt(d, hd, "Konularına göre seçme sohbetler").Ogeler.Count);
+        Assert.Equal(11, hd.Ogeler.Count - 1);
+        var gun = Alt(d, Alt(d, hd, "2026"), "Aralık 2026").Ogeler;
+        Assert.Equal((26, "26 Aralık 2026 Cumartesi", "https://arsiv.tgrt-fm.com.tr/yayinarsivihd.asp?b=2&d=26.12.2026", true), (gun.Count, gun[0].Baslik, gun[0].Adres, gun[0].Video));
+        Assert.Equal("24 Aralık 2026 Perşembe", Alt(d, Alt(d, Alt(d, ana, "Gönül Pınarı"), "2026"), "Aralık 2026").Ogeler[0].Baslik);
+        Assert.All(d.Konular.Values.SelectMany(k => k.Ogeler).Where(o => o.Tur == OgeTuru.Konu), o => Assert.True(d.Konular.ContainsKey(o.Id)));
+    }
+
+    [Fact]
+    public void Yeniden_eklemek_cogaltmaz()
+    {
+        var d = Kur();
+        int n = d.Konular.Count, k = d.Kokler.Count, s = d.Konular[-2].Ogeler.Count;
+        VideoArsivi.Ekle(d, new DateOnly(2026, 12, 26));
+        Assert.Equal((n, k, s), (d.Konular.Count, d.Kokler.Count, d.Konular[-2].Ogeler.Count));
+    }
+
+    [Fact]
+    public void Aramada_programlar_ve_secmeler_cikar_gunler_cikmaz()
+    {
+        var a = new Arama(Kur());
+        var l = a.Bul("huzura doğru");
+        Assert.Equal((OgeTuru.Konu, "Huzura Doğru"), (l[0].Oge.Tur, l[0].Oge.Baslik));
+        Assert.True(l.Count(x => x.Oge.Video) >= 46);
+        Assert.DoesNotContain(a.Bul("aralık 2026"), x => VideoArsivi.ArsivMi(x.Oge.Adres));
+    }
+
+    private static string Sayfa(string baslik) => $"""<div class="playitem">Tarih <span>{baslik}</span></div><div class="video-container"><iframe src="https://www.youtube.com/embed/GPclaDz593g?rel=0"></iframe></div>""";
+
+    [Fact]
+    public void Arsiv_sayfasindan_dogru_gunun_videosu_alinir()
+    {
+        const string a = "https://arsiv.tgrt-fm.com.tr/yayinarsivigp.asp?d=10.03.2022";
+        Assert.Equal("Gönül Pınarı Bildiği İle, 10 Mart 2022", VideoArsivi.Video(Sayfa("Gönül Pınarı  Bildiği İle (10.03.2022)"), a)!.Metin);
+        Assert.Equal("İslam ve Toplum 10 Mart 2022", VideoArsivi.Video(Sayfa("İslam ve Toplum 10 Mart 2022 (10.03.2022)"), a)!.Metin);
+        Assert.Null(VideoArsivi.Video(Sayfa("Gönül Pınarı (24.12.2026)"), a));
+        Assert.Throws<YapiDegismisException>(() => VideoArsivi.Video("<html></html>", a));
+    }
+
+    [Theory]
+    [InlineData("https://dinimizislam.com/video/huzuradogru.asp", -2)]
+    [InlineData("https://dinimizislam.com/video/default.asp?id=1", 4421)]
+    [InlineData("https://baska.com/video/huzuradogru.asp", null)]
+    public void Sitenin_video_sayfasi_konuya_gider(string adres, int? no) => Assert.Equal(no, VideoArsivi.KonuNo(new Uri(adres)));
+
+    private sealed class Takilan : HttpMessageHandler
+    {
+        public int Istek;
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage i, CancellationToken c)
+        {
+            if (++Istek == 1) await Task.Delay(Timeout.Infinite, c);
+            return new(HttpStatusCode.OK) { Content = new StringContent("tamam") };
+        }
+    }
+
+    [Fact]
+    public async Task Takilan_istek_kisa_surede_yeniden_denenir()
+    {
+        var t = new Takilan();
+        Assert.Equal("tamam", await new SiteIstemcisi(t).SayfaAl("x", TimeSpan.FromMilliseconds(100), default));
+        Assert.Equal(2, t.Istek);
+    }
+}
+
+public class SualVeListeTestleri
+{
+    [Fact]
+    public void Sualler_yalnizca_satir_basinda_bulunur()
+    {
+        const string m = "Başlık\nSual: Bir mi?\nCEVAP\nBu Sual: değil.\n  2- SUAL : İki?\nSualin cevabı\nSoru 3: Üç?";
+        Assert.Equal(["Sual: B", "2- SUAL", "Soru 3:"], Sualler.Yerler(m).Select(y => m.Substring(y, 7)));
+        Assert.Empty(Sualler.Yerler("Düz yazı"));
+    }
+
+    private static Oge Y(int id) => new(OgeTuru.Yazi, id, $"Y{id}");
+    private static readonly List<Baglanti> Ses = [new(BaglantiTuru.Ses, "A", "https://x/a.mp3")];
+
+    [Fact]
+    public async Task Sira_sessiz_ve_acilamayan_yazilari_atlar()
+    {
+        var s = new SesSirasi([Y(1), Y(2), Y(3), Y(4), Y(5)], (o, _) => o.Id == 2 ? throw new SayfaYokException("x")
+            : Task.FromResult(new SatirSesi(o.Id, o.Id is 3 or 5 ? Ses : [])));
+        Assert.False(s.Basladi);
+        Assert.Equal(3, (await s.Gec(1, null, default))!.Value.YaziId);
+        Assert.Null(await s.Gec(-1, null, default));
+        Assert.Equal(5, (await s.Gec(1, null, default))!.Value.YaziId);
+        Assert.Null(await s.Gec(1, null, default));
+        Assert.Equal(3, (await s.Gec(-1, null, default))!.Value.YaziId);
+    }
+
+    [Fact]
+    public async Task Baska_konuya_yonlenen_satirin_yerine_o_konunun_satirlari_gelir()
+    {
+        // 9 ve 8 birbirine yönlenen konular; dönüp durmamalı.
+        var s = new SesSirasi([Y(9), Y(1)], (o, _) => Task.FromResult(o.Id switch
+        {
+            9 => new SatirSesi(0, [], [Y(2), Y(8), Y(3)]), 8 => new(0, [], [Y(9), Y(2)]), 2 => new(2, []), _ => new(o.Id, Ses)
+        }));
+        Assert.Equal(3, (await s.Gec(1, null, default))!.Value.YaziId);
+        Assert.Equal(1, (await s.Gec(1, null, default))!.Value.YaziId);
+        Assert.Null(await s.Gec(1, null, default));
+        Assert.Equal(3, (await s.Gec(-1, null, default))!.Value.YaziId);
+        Assert.Null(await s.Gec(-1, null, default));
+    }
+
+    [Fact]
+    public async Task Baglanti_kopunca_sira_kalanlari_bosuna_denemez()
+    {
+        int n = 0;
+        var s = new SesSirasi([Y(1), Y(2)], (_, _) => { n++; throw new HttpRequestException(); });
+        await Assert.ThrowsAsync<HttpRequestException>(() => s.Gec(1, null, default));
+        Assert.Equal(1, n);
+    }
+
+    [Fact]
+    public void Kendi_listeleri_diske_yazilir_ve_ayni_ad_kabul_edilmez()
+    {
+        var dosya = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
+        try
+        {
+            var k = new Kullanici();
+            var l = new KendiListe { Ad = "İbadet" };
+            k.Listeler.Add(l);
+            Assert.True(l.Degistir(4, "Dört"));
+            Assert.True(l.Degistir(5, "Beş"));
+            Assert.False(l.Degistir(4, "Dört"));
+            Assert.NotNull(k.ListeAdiSorunu("ibadet", null));
+            Assert.NotNull(k.ListeAdiSorunu("", null));
+            Assert.Null(k.ListeAdiSorunu("ibadet", l));
+            k.Kaydet(dosya);
+            var y = Kullanici.Yukle(dosya).Listeler.Single();
+            Assert.Equal(("İbadet", 5, "Beş"), (y.Ad, y.Yazilar.Single().Id, y.Yazilar[0].Baslik));
+        }
+        finally { File.Delete(dosya); }
+    }
+}
+
+public class GuncellemeTestleri
+{
+    private sealed class Yanit(HttpStatusCode kod, string? hedef) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage i, CancellationToken c)
+        {
+            var y = new HttpResponseMessage(kod);
+            if (hedef is not null) y.Headers.Location = new Uri(hedef);
+            return Task.FromResult(y);
+        }
+    }
+
+    [Theory]
+    [InlineData("/releases/tag/v1.0", "1.0")]
+    [InlineData("/releases/tag/v1.2.3", "1.2.3")]
+    [InlineData("/releases", null)]
+    [InlineData("/releases/tag/deneme", null)]
+    public async Task Son_surum_yonlenen_adresten_okunur(string yol, string? surum) =>
+        Assert.Equal(surum, await new Guncelleme(new Yanit(HttpStatusCode.Found, Guncelleme.Proje + yol)).SonSurum(default) is { } s ? Guncelleme.Yaz(s) : null);
+
+    [Fact]
+    public async Task Yayin_yoksa_bos_sunucu_hatasinda_hata()
+    {
+        Assert.Null(await new Guncelleme(new Yanit(HttpStatusCode.NotFound, null)).SonSurum(default));
+        Assert.Null(await new Guncelleme(new Yanit(HttpStatusCode.Found, "https://baska.com/releases/tag/v9.0")).SonSurum(default));
+        await Assert.ThrowsAsync<HttpRequestException>(() => new Guncelleme(new Yanit(HttpStatusCode.BadGateway, null)).SonSurum(default));
+    }
+
+    [Fact]
+    public void Eksik_haneli_surum_ayni_sayilir() => Assert.Equal(Guncelleme.Uclu(new(1, 0)), Guncelleme.Uclu(new(1, 0, 0, 0)));
+}

@@ -1,0 +1,236 @@
+using System.Net;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace DinimizIslam.Arayuz;
+
+/// <summary>Kullanım kılavuzu. Süslü ayraç içindeki komut adlarının yerine kullanıcının o anki kısayolu yazılır.</summary>
+public static partial class Kilavuz
+{
+    private static readonly (string Baslik, string Metin)[] Ham =
+    [
+        ("Başlarken", """
+            Bu kılavuz başlıklara ayrılmıştır. Ekran okuyucunuzun başlık tuşuyla, çoğunda H ile, bölümler arasında gezebilir ya da İçindekiler listesinden bir bölüme gidebilirsiniz.
+            Dinimiz İslam, dinimizislam.com sitesindeki yazıları Windows'ta rahatça okumanız için hazırlanmıştır. Bütünüyle klavyeyle kullanılabilir ve ekran okuyucularla uyumlu olacak şekilde tasarlanmıştır.
+            Pencerede dört alan vardır: arama kutusu, konular ağacı, yazı listesi ve yazı metni.
+            Uygulama açılınca konular ağacında başlarsınız.
+            Bir yazıyı okumanın en kısa yolu: Yukarı ve aşağı okla bir konu seçin, Enter'a basıp yazı listesine geçin, yazıyı seçip yeniden Enter'a basın.
+            Escape sizi bir adım geri götürür: metinden listeye, listeden konulara.
+            Alanlar arasında {SonrakiBolum} ile ileri, {OncekiBolum} ile geri gidersiniz. Doğrudan gitmek için: konular {Konular}, yazı listesi {Yazilar}, yazı metni {Metin}.
+            """),
+        ("Konular ağacı", """
+            Sağ ok konuyu genişletir ve içinde kaç alt konu ve yazı olduğunu söyler. Sol ok konuyu daraltır ya da üst konuya gider.
+            Bir harfe basınca o harfle başlayan sonraki konuya gidersiniz.
+            Enter, seçili konunun yazı listesine geçer.
+            Listedeki “alt konu” satırında Enter'a basarsanız ağaçta o konuya gidersiniz. “Video” denen satırlar, örneğin Huzura Doğru sohbetleri, Enter'a basınca uygulamanın içinde çalar. “Tarayıcıda açılır” denen satırlar internet tarayıcınızda açılır.
+            """),
+        ("Yazı okuma", """
+            Yazı açılınca imleç başlıkta durur. Ok tuşlarıyla satır satır, Ctrl ile sağ ve sol okla kelime kelime okuyabilirsiniz.
+            Metni {Buyut} ile büyütür, {Kucult} ile küçültürsünüz.
+            Birçok yazı suallere ayrılmıştır. {SonrakiSual} sonraki suale, {OncekiSual} önceki suale gider ve suali söyler. Cevabı okumak için aşağı oka basın.
+            {YazidaBul} açık yazının içinde kelime bulur. {SonrakiEslesme} kelimenin geçtiği sonraki yere, {OncekiEslesme} önceki yere gider.
+            {Geri} önceki yazıya, kaldığınız yere döndürür.
+            {Baglantilar} yazıdaki bağlantıları, sesleri ve videoları listeler. Birini seçip Enter'a basın.
+            {Kopyala} yazının tamamını kaynak adresiyle birlikte kopyalar. {Tarayici} yazıyı sitede açar.
+            """),
+        ("Sağ tık menüsü, kopyalama ve resim", """
+            Yazı metnindeyken sağ tıklayın ya da Shift+F10'a veya klavyenizdeki Uygulama tuşuna basın. O yazıda yapabilecekleriniz listelenir.
+            Bir bölüm seçmek için Shift'i basılı tutup ok tuşlarını kullanın. Seçim varsa menü, seçili metinle ilgili seçenekleri de gösterir.
+            {ParagrafKopyala} imlecin bulunduğu paragrafı, {AdresKopyala} yazının internet adresini kopyalar.
+            {ResimKopyala} seçtiğiniz bölümü başlığı ve kaynağıyla tek bir resme çevirip kopyalar; mesajlaşma programına Ctrl+V ile yapıştırabilirsiniz. {ResimKaydet} aynı resmi dosyaya kaydeder.
+            Resim bir iki paragraflık alıntılar içindir. Seçtiğiniz bölüm tek resme sığmazsa söylenir. Yazının tamamı için paylaşmayı ya da metin dosyasını kullanın.
+            {MetinKaydet} yazıyı metin dosyası olarak kaydeder.
+            {SeciliAra} seçtiğiniz kelimeyi yazı başlıklarında arar.
+            {Paylas} Windows'un paylaşma penceresini açar. Oradan yazıyı ya da seçtiğiniz bölümü e-postayla veya başka bir uygulamayla gönderirsiniz.
+            Yazı listesinde ve konular ağacında da sağ tık menüsü vardır. Listede yazıyı açmadan sık kullanılanlara ekleyebilir, indirebilir, adresini kopyalayabilir ya da paylaşabilirsiniz.
+            Konular ağacındaki menüden bir konunun bütün yazılarını, alt konularıyla birlikte indirebilirsiniz. İndirme sürerken aynı menüde durdurma seçeneği bulunur.
+            """),
+        ("Arama", """
+            {Ara} başlıklarda arar. Kelimeyi yazıp Enter'a basın; sonuçlar yazı listesinde görünür.
+            {IcerikAra} yazıların içinde arar. Sonuçtan açtığınız yazıda imleç, kelimenin geçtiği yere gider.
+            {SonrakiEslesme} kelimenin yazıda geçtiği sonraki yere, {OncekiEslesme} önceki yere götürür ve o cümleyi söyler.
+            Büyük ve küçük harf, şapka ve Türkçe harf farkı önemsenmez: “zekat” yazınca “zekât” da bulunur.
+            Birden çok kelime yazarsanız hepsinin geçtiği yazılar gelir.
+            Yazıların içinde arama yalnızca bilgisayarınıza kayıtlı yazılarda çalışır. Hepsinde aramak için “İnternetsiz okuma” bölümüne bakın.
+            """),
+        ("Sesler ve videolar", """
+            Yazıda ses varsa açılınca “Ses mevcut” denir. Boşluk tuşu sesi başlatır; yeniden basınca duraklatır, bir daha basınca sürdürür.
+            Boşluk konularda ve yazı listesinde de çalmakta olan sesi duraklatır ve sürdürür. {Oynat} aynı işi pencerenin her yerinde yapar.
+            {SesDurdur} sesi bütünüyle durdurur.
+            {SesGeri} geri, {SesIleri} ileri sarar. Sarma süresini Ayarlar'dan değiştirebilirsiniz.
+            Yazıda birden çok ses varsa {SesSonraki} sonraki, {SesOnceki} önceki bölüme geçer.
+            {SesBilgi} çalan sesin adını ve süresini söyler.
+            {SesKis} sesi kısar, {SesAc} açar. Ekran okuyucunuzun sesi değişmez.
+            {ArtArda} sesleri art arda çalar. Konular ağacındayken konunun ve alt konularının bütün seslerini, yazı listesindeyken seçili satırdan sonrakileri sırayla çalar. Sesi olmayan yazılar atlanır.
+            Art arda çalarken {SesSonraki} yazının son bölümünden sıradaki yazıya geçer. {SesDurdur} hepsini bitirir. Hangi yazılarda ses olduğu tek tek bakılarak bulunur; sesi az olan konularda ilk ses biraz bekletebilir.
+            Ses çalarken başka yazılar okuyabilirsiniz.
+            Yarıda bıraktığınız ses, uygulamayı kapatsanız bile sonraki sefer kaldığı yerden sürer. Çok bölümlü yazılarda en son dinlediğiniz bölüm açılır. {SesBasa} sesi baştan başlatır.
+            {Uyku} uyku zamanlayıcısını açar. Süreyi ya da “Bu bölüm bitince”yi seçip Enter'a basın. Süre dolunca ses sessizce duraklar. {SesBilgi} kalan süreyi de söyler.
+            YouTube ve Vimeo videoları da aynı tuşlarla uygulamanın içinde çalar. Uygulama içinde çalınmasına izin verilmeyen videolar tarayıcıda açılır.
+            Videolar ve indirmediğiniz sesler için internet gerekir.
+            """),
+        ("Videolar", """
+            {Videolar} konular ağacının sonundaki Videolar konusuna gider.
+            Altında üç sohbet programı vardır: Huzura Doğru, İslam ve Toplum, Gönül Pınarı. Ayrıca evliya filmleri ile sure ve dua videoları bulunur.
+            Her programda önce sitenin konu adı verdiği seçme sohbetler, sonra yıllar gelir. Sağ okla yılı, sonra ayı açın; ayda Enter'a basıp günü seçin, yeniden Enter'a basın.
+            Yayın arşivi 2016'dan düne kadardır; en yeni gün en üsttedir. Arşivde bölümler tarihle durur, konu adları yoktur. O gün yayın yoksa söylenir.
+            Konu adıyla bulmak için {Ara} ile arayın; seçme sohbetler sonuçlarda “video” diye okunur.
+            Oynatma tuşları seslerinkiyle aynıdır: boşluk ya da {Oynat} duraklatır ve sürdürür, {SesDurdur} kapatır.
+            """),
+        ("Sesleri indirme", """
+            {SesIndir} açık yazının bütün seslerini bilgisayarınıza indirir. İndirme sürerken yeniden basarsanız durur; inen bölümler kalır.
+            İndirilen sesler internetsiz çalar. Çalmak için aynı tuşu kullanırsınız: {Oynat}.
+            {IndirilenSesler} sesi indirilmiş yazıları listeler. Bu listede Delete, seçili yazının seslerini bilgisayardan siler; önce onayınız sorulur.
+            YouTube ve Vimeo videoları indirilemez.
+            """),
+        ("Yer imleri ve notlar", """
+            Yazıda istediğiniz yerde {YerImiEkle} ile yer imi ekleyin. İsterseniz not yazın, sonra Enter'a basın. Not yazmak zorunlu değildir.
+            Aynı satırda yeniden {YerImiEkle} derseniz notu değiştirebilir ya da yer imini silebilirsiniz.
+            {SonrakiYerImi} yazıdaki sonraki yer imine, {OncekiYerImi} önceki yer imine gider; notunuzu ve o yerdeki metni söyler.
+            {YerImleri} bütün yer imlerinizi listeler. Enter yazıyı o yerden açar, Delete yer imini siler.
+            """),
+        ("Yeni yazılar ve günün yazısı", """
+            {YeniYazilar} sitenin son güncellediği yazıları listeler. Liste zamanla birikir.
+            Uygulama açılırken siteye bakar ve daha önce görmediği bir yazı varsa haber verir. İstemezseniz Ayarlar'dan kapatabilirsiniz.
+            {GununYazisi} günün yazısını açar. Uygulama her gün okumadığınız bir yazıyı rastgele seçer. Açılışta adının söylenmesini isterseniz Ayarlar'daki Bildirimler sekmesinden açın.
+            """),
+        ("Sık kullanılanlar ve son okunanlar", """
+            {SikDegistir} açık yazıyı sık kullanılanlara ekler; yazı zaten oradaysa çıkarır.
+            {SikListe} sık kullanılanları, {Gecmis} son okuduğunuz yazıları listeler. Son okunanlardan açtığınız yazı kaldığınız yerden başlar.
+            Bu listelerde Delete, seçili yazıyı listeden çıkarır.
+            {Devam} uygulamayı yeniden açtığınızda son yazıya, kaldığınız yerden devam eder. Bunun kendiliğinden olmasını isterseniz Ayarlar'da “Açılışta kaldığım yazıdan devam et” kutusunu işaretleyin.
+            """),
+        ("Kendi listeleriniz", """
+            Yazıları “Namaz” ya da “Ramazan” gibi kendi verdiğiniz adlarla listelere ayırabilirsiniz. Bir yazı birden çok listede bulunabilir.
+            {ListeyeEkle} açık yazıyı, yazı listesindeyken de seçili yazıyı bir listeye ekler. Açılan pencereden listeyi seçin ya da “Yeni liste oluştur”a basın. Yazı o listede zaten varsa çıkarılır.
+            {Listelerim} listelerinizi gösterir. Enter listeyi açar, Escape listelerinize geri döner.
+            Listelerinizdeyken Delete seçili listeyi siler; önce onayınız sorulur. Listenin içindeyken Delete seçili yazıyı listeden çıkarır. Adını değiştirmek için sağ tık menüsünü kullanın.
+            """),
+        ("İnternetsiz okuma", """
+            Bir kez açtığınız yazı bilgisayarınıza kaydedilir ve internet yokken de okunur.
+            Bütün yazıları kaydetmek için Dosya menüsünden “Bütün yazıları indir”i seçin. Yalnızca bir konuyu kaydetmek için konunun sağ tık menüsünü kullanın. Siteyi yormamak için yavaş iner; yarım saatten uzun sürebilir. Bu sırada uygulamayı kullanabilirsiniz.
+            Aynı yerdeki “İndirmeyi durdur” ile ara verebilirsiniz. Yeniden başlattığınızda kaldığı yerden sürer.
+            Siteye yeni eklenen yazıları listede görmek için {Yenile} ile konu listesini yenileyin. Bu bir iki dakika sürer.
+            """),
+        ("Ayarlar", """
+            {Ayarlar} ayarlar penceresini açar. Pencerede beş sekme vardır; sekme adındayken sağ ve sol okla, pencerenin her yerinde Ctrl+Tab ile gezebilirsiniz.
+            Genel: tema, yazı boyutu ve açılışta devam etme.
+            Bildirimler: hangi bilgilerin kendiliğinden söyleneceği.
+            Ses: sarma süresi, ses düzeyi, bölüm bitince ne olacağı ve kaldığı yerden sürdürme.
+            Kısayollar: bütün kısayolların listesi ve değiştirilmesi.
+            Veriler: kayıtlı yazılar, indirilen sesler, okuma geçmişi, yedekleme ve geri yükleme.
+            Değişiklikler Kaydet düğmesine basınca geçerli olur. Yalnızca Veriler sekmesindeki işlemler hemen yapılır.
+            """),
+        ("Kısayolları değiştirme", """
+            Ayarlar penceresinde Kısayollar sekmesine gidin. Listeden komutu seçip Enter'a basın.
+            Açılan pencerede istediğiniz tuşlara birlikte basın. Kısayol uygunsa söylenir; Enter ile kaydedin.
+            Kısayol başka bir komutta kullanılıyorsa ya da uygulama için gerekliyse nedeni söylenir. O zaman başka tuşlar deneyin.
+            Harf ve rakamlar Ctrl ile birlikte kullanılmalıdır. F1, F2 gibi işlev tuşları tek başına da olur.
+            “Kısayolu kaldır” o komutu kısayolsuz bırakır; komut menüde kalır.
+            “Seçileni varsayılana döndür” ve “Tümünü varsayılana döndür” ilk kısayolları geri getirir.
+            Son olarak ayarlar penceresinde Kaydet'e basın. Menüler ve bu kılavuz yeni kısayollarınızı gösterir.
+            Bastığınız tuşlar uygulamaya ulaşmıyorsa, ekran okuyucunuz ya da başka bir program aynı kısayolu kullanıyor olabilir.
+            """),
+        ("Yedekleme", """
+            Ayarlar penceresinin Veriler sekmesindeki “Yedekle” düğmesi ayarlarınızı, kısayollarınızı, sık kullanılanlarınızı, listelerinizi, yer imlerinizi, notlarınızı ve okuma geçmişinizi bir dosyaya kaydeder.
+            Bilgisayar değiştirdiğinizde bu dosyayı “Geri yükle” ile seçin.
+            İndirilmiş yazılar ve sesler yedeğe girmez; yeniden indirilebilir.
+            """),
+        ("Bilgisayara kurma ve kaldırma", """
+            Uygulama kurulmadan da çalışır. Kurmak isterseniz Dosya menüsünden “Bu bilgisayara kur”u seçin. Başlat menüsüne ve masaüstüne kısayol eklenir.
+            Yeni bir sürüm aldığınızda önce açık uygulamayı kapatın, yeni dosyayı açın ve yine “Bu bilgisayara kur”u seçin. Ayarlarınız ve yer imleriniz değişmez.
+            Kaldırmak için Windows Ayarları'nda Uygulamalar, Yüklü uygulamalar bölümünden Dinimiz İslam'ı seçin. Ayarlarınız ve indirdikleriniz silinmez.
+            """),
+        ("Güncellemeler", """
+            Uygulama açılırken yeni bir sürüm çıkıp çıkmadığına bakar ve çıktıysa haber verir. İstemezseniz Ayarlar'daki Genel sekmesinden kapatabilirsiniz.
+            Yardım menüsündeki “Güncellemeleri denetle” hemen bakar ve isterseniz indirme sayfasını tarayıcınızda açar. Uygulama kendiliğinden bir şey indirmez.
+            """),
+        ("Gizlilik", """
+            Okuma geçmişiniz, yer imleriniz, notlarınız, sık kullanılanlarınız ve ayarlarınız yalnızca bu bilgisayarda durur, hiçbir yere gönderilmez.
+            Uygulama açılışta yeni yazılara bakmak için dinimizislam.com sitesine, yeni sürüme bakmak için GitHub'a bağlanır. İkisini de Ayarlar'dan kapatabilirsiniz. Bir videoyu oynattığınızda YouTube'a, Vimeo'ya ya da TGRT FM'in yayın arşivine de bağlanılır.
+            Bu, site sahipleri tarafından hazırlanmış ya da onaylanmış resmî bir uygulama değildir.
+            """),
+        ("Sorun giderme", """
+            “Siteye ulaşılamadı” deniyorsa internet bağlantınızı denetleyin. Kayıtlı yazılar yine açılır.
+            “Sayfa okunamadı” deniyorsa sitenin tasarımı değişmiş olabilir. Yazıyı tarayıcıda okuyabilirsiniz; uygulamanın güncellenmesi gerekir.
+            Yazıların içinde arama az sonuç veriyorsa bütün yazılar indirilmemiş olabilir.
+            Bir yazı listede yoksa konu listesini {Yenile} ile yenileyin.
+            """)
+    ];
+
+    public static List<(string Baslik, string Metin)> Bolumler()
+    {
+        var l = Ham.Select(b => (b.Baslik, KomutAdi().Replace(b.Metin, m =>
+        {
+            var k = Komutlar.Tumu.First(x => x.Name == m.Groups[1].Value);
+            var tus = Komutlar.Tusu(k);
+            return tus.Length > 0 ? tus : $"“{Komutlar.Ad(k)}” komutu";
+        }))).ToList();
+        l.Add(("Klavye kısayolları", KisayolMetni()));
+        return l;
+    }
+
+    public static string KisayolMetni()
+    {
+        var sb = new StringBuilder();
+        foreach (var (ad, komutlar) in Komutlar.Gruplar)
+        {
+            sb.Append(ad).Append(" kısayolları\n");
+            foreach (var k in komutlar)
+                sb.Append(Komutlar.Tusu(k) is { Length: > 0 } t ? t : "Kısayol yok").Append(": ").Append(Komutlar.Ad(k)).Append('\n');
+        }
+        return sb.Append("""
+            Değişmeyen tuşlar
+            Enter: Konudan yazı listesine geçer, listede yazıyı açar.
+            Escape: Metinden listeye, listeden konulara döner. Kendi listenizin içindeyken listelerinize döner.
+            Sağ ok: Konuyu genişletir, sayıları söyler.
+            Delete: Sık kullanılanlar, son okunanlar, yer imleri, indirilen sesler ve kendi listelerinizden seçili satırı çıkarır.
+            Boşluk: Sesi duraklatır ve sürdürür; yazı metnindeyken yazının sesini başlatır.
+            Alt+F4: Uygulamayı kapatır.
+            """).ToString();
+    }
+
+    /// <summary>Her bölüm ikinci düzey başlıktır; kısayol grupları üçüncü düzeydedir.</summary>
+    public static string Html(string surum)
+    {
+        static string K(string m) => WebUtility.HtmlEncode(m);
+        static string[] Satirlar(string m) => m.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var bolumler = Bolumler();
+        var sb = new StringBuilder($$"""
+            <!DOCTYPE html>
+            <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Dinimiz İslam kullanım kılavuzu</title>
+            <style>
+            :root{color-scheme:light dark}
+            body{font:1.125rem/1.65 'Segoe UI',sans-serif;max-width:44rem;margin:2rem auto;padding:0 1rem}
+            h1,h2,h3{line-height:1.3}
+            h2{margin-top:2.5rem}
+            li{margin:.35rem 0}
+            a:focus-visible{outline:3px solid;outline-offset:2px}
+            </style></head><body>
+            <header><h1>Dinimiz İslam kullanım kılavuzu</h1><p>Sürüm {{K(surum)}}. Geliştiren: Selçuk Uçar.</p></header>
+            <nav aria-labelledby="icindekiler"><h2 id="icindekiler">İçindekiler</h2><ul>
+
+            """);
+        for (int i = 0; i < bolumler.Count; i++) sb.Append($"<li><a href=\"#b{i + 1}\">{K(bolumler[i].Baslik)}</a></li>\n");
+        sb.Append("</ul></nav>\n<main>\n");
+        for (int i = 0; i < bolumler.Count; i++)
+        {
+            sb.Append($"<h2 id=\"b{i + 1}\" tabindex=\"-1\">{K(bolumler[i].Baslik)}</h2>\n");
+            if (i < bolumler.Count - 1) { foreach (var s in Satirlar(bolumler[i].Metin)) sb.Append($"<p>{K(s)}</p>\n"); continue; }
+            // Son bölüm kısayollardır: "tuş: iş" satırları liste, ötekiler grup başlığı olur.
+            bool acik = false;
+            foreach (var s in Satirlar(bolumler[i].Metin))
+            {
+                int iki = s.IndexOf(": ", StringComparison.Ordinal);
+                if (iki < 0) { sb.Append(acik ? "</ul>\n" : "").Append($"<h3>{K(s)}</h3>\n<ul>\n"); acik = true; }
+                else sb.Append($"<li><strong>{K(s[..iki])}</strong>: {K(s[(iki + 2)..])}</li>\n");
+            }
+            if (acik) sb.Append("</ul>\n");
+        }
+        return sb.Append("</main></body></html>\n").ToString();
+    }
+
+    [GeneratedRegex(@"\{(\w+)\}")]
+    private static partial Regex KomutAdi();
+}

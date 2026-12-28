@@ -1,0 +1,49 @@
+# Dinimiz İslam
+
+dinimizislam.com sitesindeki yazıları, sesleri ve videoları Windows'ta klavyeyle ve ekran okuyucuyla rahatça kullanmak için hazırlanmış masaüstü uygulaması.
+
+Geliştiren: Selçuk Uçar
+
+Bu, resmî bir uygulama değildir. dinimizislam.com ya da TGRT FM tarafından hazırlanmamış ve onaylanmamıştır. Yazılar dinimizislam.com sitesinden alınır ve değiştirilmeden gösterilir. Yazıların, seslerin ve videoların hakları kendi sahiplerine aittir.
+
+## İndirme
+
+1. [Son sürümün sayfasını](https://github.com/selcukucar/DinimizIslam/releases/latest) açın ve `DinimizIslam.exe` dosyasını indirin.
+2. Dosyayı açın. Uygulama kurulmadan çalışır; isterseniz Dosya menüsünden "Bu bilgisayara kur"u seçin.
+
+Uygulama dijital olarak imzalı olmadığından Windows ilk açılışta "Windows bilgisayarınızı korudu" uyarısı gösterebilir. Dosyayı bu sayfadan indirdiyseniz "Ek bilgi"yi, sonra "Yine de çalıştır"ı seçin.
+
+64 bit Windows gerekir. Windows 11'de denenmiştir.
+
+## Neler yapabilirsiniz?
+
+- Konular ağacında gezinme, başlıklarda ve yazıların içinde arama
+- Suallerin arasında tek tuşla gezinme ve yazının içinde bulma
+- Sesleri ve videoları uygulamanın içinde, kaldığı yerden ya da art arda çalma
+- 2016'dan bugüne Huzura Doğru, İslam ve Toplum, Gönül Pınarı arşivi
+- Yer imleri, notlar, sık kullanılanlar ve kendi listeleriniz
+- Yazıları ve sesleri internetsiz kullanmak için indirme
+- Değiştirilebilen kısayollar
+
+Kullanım kılavuzu uygulamanın içindedir: F1.
+
+## Gizlilik
+
+Okuma geçmişi, yer imleri, notlar ve listeler yalnızca bilgisayarınızda, `%LocalAppData%\DinimizIslam` klasöründe durur.
+
+## Geliştiriciler için
+
+.NET 10 SDK gerekir.
+
+- `src/Cekirdek`: siteyi okuma, konu dizini, arama ve çevrimdışı kayıt
+- `src/Arayuz`: WPF arayüzü
+- `src/Konsol`: geliştirici aracı (`dizin <dosya>`, `yazi <no>`)
+- `src/Testler`: otomatik testler
+
+Testler: `dotnet test src/Testler`
+
+Çalıştırılabilir dosya:
+`dotnet publish src/Arayuz -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o yayin`
+
+Uygulamayla gelen konu dizinini yenileme:
+`dotnet run --project src/Konsol -- dizin src/Cekirdek/Veri/dizin.json`
