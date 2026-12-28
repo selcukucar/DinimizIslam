@@ -69,10 +69,11 @@ public static partial class Kilavuz
             Videolar ve indirmediğiniz sesler için internet gerekir.
             """),
         ("Ses çalarken ok tuşları", """
-            Konular ağacında, yazı listesinde ya da yazı metnindeyken ses çalıyorsa ok tuşları sesi yönetir.
+            Çalan sesin bulunduğu listede ya da çalan yazının metnindeyken ok tuşları sesi yönetir.
             Yukarı ok sesi açar, aşağı ok kısar. Sağ ok ileri, sol ok geri sarar.
-            Oklarla yeniden gezinmek için boşluk tuşuyla sesi duraklatın. Sesi sürdürünce oklar yine sesi yönetir.
-            Ses çalarken bir yandan da yazı okumak ya da konularda gezinmek isterseniz {OkTuslari} okları gezinmeye ayırır. Aynı tuş eski hâline döndürür. Bu seçenek Ayarlar'ın Ses sekmesinde de vardır.
+            Konular ağacında, başka bir listede ya da başka bir yazıda oklar her zamanki gibi gezinir; ses çalmaya devam eder. Örneğin listeden Shift+Tab ile konular ağacına geçip başka konulara bakabilirsiniz.
+            Çalan sesin listesinde oklarla gezinmek için boşluk tuşuyla sesi duraklatın. Sesi sürdürünce oklar yine sesi yönetir.
+            Okların ses çalarken orada da gezinmesini isterseniz {OkTuslari} okları bütünüyle gezinmeye ayırır. Aynı tuş eski hâline döndürür. Bu seçenek Ayarlar'ın Ses sekmesinde de vardır.
             Oklar gezinmeye ayrılmışken de {SesKis} kısar, {SesAc} açar, {SesGeri} geri, {SesIleri} ileri sarar.
             """),
         ("Sesli kitaplar ve sesli yayınlar", """
@@ -92,7 +93,6 @@ public static partial class Kilavuz
             Günlerin altında Kadir Gecesi, bayram namazı vakti ve sitenin notu bulunur.
             Escape şehir listesine döner. Sağ tık menüsüyle günü ya da bütün imsakiyeyi kopyalayabilir, dosyaya kaydedebilir veya paylaşabilirsiniz.
             Sitede hangi yılın imsakiyesi varsa o gösterilir ve yılı söylenir. Bir kez açtığınız imsakiye internet yokken de açılır.
-            Ses çalarken ok tuşları sesi yönettiği için imsakiyede gezinmeden önce sesi duraklatın.
             """),
         ("Videolar", """
             {Videolar} konular ağacındaki Videolar konusuna gider.
@@ -184,7 +184,7 @@ public static partial class Kilavuz
             “Siteye ulaşılamadı” deniyorsa internet bağlantınızı denetleyin. Kayıtlı yazılar yine açılır.
             “Sayfa okunamadı” deniyorsa sitenin tasarımı değişmiş olabilir. Yazıyı tarayıcıda okuyabilirsiniz; uygulamanın güncellenmesi gerekir.
             Yazıların içinde arama az sonuç veriyorsa bütün yazılar indirilmemiş olabilir.
-            Ok tuşlarıyla gezinemiyorsanız ses çalıyor olabilir. Boşlukla duraklatın ya da {OkTuslari} ile okları gezinmeye ayırın.
+            Ok tuşlarıyla listede gezinemiyorsanız o listeden bir ses çalıyor olabilir. Boşlukla duraklatın ya da {OkTuslari} ile okları gezinmeye ayırın.
             Bir yazı listede yoksa konu listesini {Yenile} ile yenileyin.
             """)
     ];

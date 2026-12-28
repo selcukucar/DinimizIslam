@@ -68,6 +68,8 @@ public sealed class SesOynatici
     public bool Caliyor => Yuklu && _motor.Caliyor;
     public bool Yuklu => _liste.Count > 0;
     public int YaziId { get; private set; }
+    /// <summary>Bu sesin kitabı ya da listesi açıksa doğru.</summary>
+    public bool Icinde(string? adres) => adres is not null && _liste.Exists(b => b.Adres == adres);
     public double Duzey { get; private set; }
 
     public void Cal(int yaziId, List<Baglanti> sesler, int sira, string? baslik = null)

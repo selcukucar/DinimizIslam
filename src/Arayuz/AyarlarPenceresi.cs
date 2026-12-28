@@ -62,7 +62,7 @@ public sealed class AyarlarPenceresi : Window
         var sonraki = Onay("Ses bölümü bitince _sonrakine geç", k.SonrakineGec);
 
         var seste = Onay("Sesi _kaldığı yerden sürdür", k.SesteDevam);
-        var oklar = Onay("Ses çalarken _ok tuşları sesi yönetsin: yukarı aç, aşağı kıs, sağ ileri, sol geri", k.OkTuslariSes);
+        var oklar = Onay("Çalan sesin listesinde ve yazısında _ok tuşları sesi yönetsin: yukarı aç, aşağı kıs, sağ ileri, sol geri", k.OkTuslariSes);
 
         // Kısayollar
         AutomationProperties.SetName(_kisayolListesi, "Kısayollar");

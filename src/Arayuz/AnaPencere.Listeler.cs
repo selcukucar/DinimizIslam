@@ -191,7 +191,7 @@ public partial class AnaPencere
             if (iptal.IsCancellationRequested) return;
             if (bulunan is var (oge, id, sesler))
             {
-                (_listeVideosu, _ses.Surekli) = (true, true);
+                (_listeVideosu, _ses.Surekli, _calanOge) = (true, true, oge);
                 _ses.Cal(id, sesler, yon < 0 ? sesler.Count - 1 : 0, oge.Baslik);
             }
             else if (sira.Basladi && _ses.Yuklu) Bildir(yon > 0 ? "Sırada başka ses yok." : "Öncesinde ses yok.");

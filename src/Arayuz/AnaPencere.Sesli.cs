@@ -32,7 +32,7 @@ public partial class AnaPencere
     private void KonununSesiniCal(Konu k, string adres)
     {
         SirayiBitir();
-        _listeVideosu = true;
+        (_listeVideosu, _calanOge) = (true, null);
         var l = Sesleri(k);
         _ses.Cal(k.Id, l, l.FindIndex(b => b.Adres == adres), k.Baslik);
         CommandManager.InvalidateRequerySuggested();
@@ -141,14 +141,15 @@ public partial class AnaPencere
     private bool _okIpucuVerildi;
 
     /// <summary>
-    /// Ses çalarken yukarı ve aşağı ok sesi açıp kısar, sağ ve sol ok ileri geri sarar. Ses duraklatılınca ya da
-    /// ayar kapatılınca oklar yeniden gezinir. Kutularda, menülerde ve başka pencerelerde karışmaz.
+    /// Ses çalarken yukarı ve aşağı ok sesi açıp kısar, sağ ve sol ok ileri geri sarar. Bu yalnız çalan sesin
+    /// listesinde ve çalan yazının metnindedir: konular ağacına ya da başka bir listeye geçen kişi gezinmek istiyordur.
+    /// Ses duraklatılınca ya da ayar kapatılınca oklar orada da gezinir.
     /// </summary>
     private void OkTusu(KeyEventArgs e)
     {
         if (e.Key is not (Key.Up or Key.Down or Key.Left or Key.Right) || Keyboard.Modifiers != ModifierKeys.None) return;
         if (!_kullanici.OkTuslariSes || !_ses.Caliyor) return;
-        if (Keyboard.FocusedElement != YaziMetni && Keyboard.FocusedElement is not (TreeViewItem or ListBoxItem)) return;
+        if (!CalaninYerinde()) return;
         e.Handled = true;
         // Gezinmek isterken şaşırılmasın diye her açılışta bir kez açıklanır.
         var ek = _okIpucuVerildi ? "" : $". Ses çalarken oklar sesi yönetir. Gezinmek için boşlukla duraklatın.{Ipucu("Okları hep gezinmeye ayırmak", Komutlar.OkTuslari)}";
@@ -157,12 +158,20 @@ public partial class AnaPencere
         else _ses.Atla(e.Key == Key.Right ? 1 : -1, ek);
     }
 
+    /// <summary>Listeden ya da sırayla çalınan, kendi yazı numarası olmayan videonun satırı.</summary>
+    private Oge? _calanOge;
+
+    private bool CalaninYerinde() =>
+        Keyboard.FocusedElement == YaziMetni ? _yazi is { } y && y.Id == _ses.YaziId
+            : Liste.IsKeyboardFocusWithin && Liste.Items.Cast<Satir>().Any(r => r.Oge == _calanOge || _ses.Icinde(r.Oge.Adres)
+                || r.Oge.Tur == OgeTuru.Yazi && r.Oge.Id != 0 && r.Oge.Id == _ses.YaziId);
+
     private void OkTuslariDegistir(object s, RoutedEventArgs e)
     {
         _kullanici.OkTuslariSes = !_kullanici.OkTuslariSes;
         _okIpucuVerildi = true;
         _kullanici.Kaydet(_kullaniciDosyasi);
-        Bildir(_kullanici.OkTuslariSes ? "Ses çalarken ok tuşları sesi yönetecek." : "Ok tuşları ses çalarken de gezinecek.");
+        Bildir(_kullanici.OkTuslariSes ? "Çalan sesin listesinde ve yazısında ok tuşları sesi yönetecek." : "Ok tuşları ses çalarken de her yerde gezinecek.");
     }
 
     // ---- İmsakiye ----

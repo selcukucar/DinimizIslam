@@ -490,7 +490,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
     {
         SirayiBitir();
         var sesler = _yazi!.Sesler;
-        _listeVideosu = false;
+        (_listeVideosu, _calanOge) = (false, null);
         _ses.Cal(_yazi.Id, sesler, sesler.IndexOf(b));
     }
 
@@ -744,7 +744,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
     private void ListeVideosuCal(Baglanti b)
     {
         SirayiBitir();
-        _listeVideosu = true;
+        (_listeVideosu, _calanOge) = (true, (Liste.SelectedItem as Satir)?.Oge);
         _ses.Cal(0, [b], 0);
         CommandManager.InvalidateRequerySuggested();
     }
