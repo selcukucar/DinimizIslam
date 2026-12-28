@@ -125,12 +125,11 @@ public sealed class Kurulum
         a.SetValue("EstimatedSize", (int)(new FileInfo(hedef).Length / 1024));
     });
 
-    /// <summary>Bütün kullanıcılar için kurulduktan sonra bu kullanıcının eski kurulumunu siler.</summary>
-    public void KisiselKurulumuSil(string? haric)
-    {
-        if (_kisi.Klasor is null) return;
-        Dene(() => KapsamiSil(_kisi, haric));
-    }
+    /// <summary>
+    /// Bütün kullanıcılar için kurulduktan sonra bu kullanıcının eski kurulumunu siler. Klasörü elle silinmiş bir
+    /// kurulumdan kalan, hiçbir şey açmayan kısayollar da gider.
+    /// </summary>
+    public void KisiselKurulumuSil(string? haric) => Dene(() => KapsamiSil(_kisi, haric));
 
     /// <summary>Kaldırmak için yönetici izni gerekir mi? Bütün kullanıcılar için kurulmuşsa gerekir.</summary>
     public bool KaldirmakIcinIzinGerek => !Yonetici && _herkes.Klasor is not null && _herkes.Kok == Registry.LocalMachine;

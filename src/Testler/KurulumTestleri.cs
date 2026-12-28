@@ -73,6 +73,18 @@ public class KurulumTestleri : IDisposable
     }
 
     [Fact]
+    public void Elle_silinmis_kurulumun_kisayollari_temizlenir()
+    {
+        Kur(Yol("A"));
+        Directory.Delete(Yol("A"), true);
+        Registry.CurrentUser.DeleteSubKeyTree($@"Software\DinimizIslamDeneme\{Path.GetFileName(_yer)}\Kisi");
+        Kur(Yol("B"), herkes: true);
+        _k.KisiselKurulumuSil(Yol("B"));
+        Assert.Empty(Directory.GetFiles(Yol("Kisi"), "*", SearchOption.AllDirectories));
+        Assert.True(File.Exists(Yol("Herkes", "Masaustu", "Dinimiz İslam.lnk")));
+    }
+
+    [Fact]
     public void Dosya_kullanimdaysa_kaldirma_yarim_kalmaz()
     {
         var d = Yol("A");
