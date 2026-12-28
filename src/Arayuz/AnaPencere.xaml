@@ -61,6 +61,9 @@
     <CommandBinding Command="{x:Static y:Komutlar.Listelerim}" Executed="ListelerimGoster" />
     <CommandBinding Command="{x:Static y:Komutlar.ListeyeEkle}" Executed="ListeyeEkle" CanExecute="ListeyeEklenirMi" />
     <CommandBinding Command="{x:Static y:Komutlar.ArtArda}" Executed="ArtArda" />
+    <CommandBinding Command="{x:Static y:Komutlar.SesliYayinlar}" Executed="SesliYayinlaraGit" />
+    <CommandBinding Command="{x:Static y:Komutlar.Imsakiye}" Executed="ImsakiyeyeGit" />
+    <CommandBinding Command="{x:Static y:Komutlar.OkTuslari}" Executed="OkTuslariDegistir" />
   </Window.CommandBindings>
   <DockPanel>
     <Menu x:Name="MenuCubugu" DockPanel.Dock="Top" AutomationProperties.Name="Menü çubuğu">
@@ -87,6 +90,8 @@
         <MenuItem Command="{x:Static y:Komutlar.YeniYazilar}" />
         <MenuItem Command="{x:Static y:Komutlar.IndirilenSesler}" />
         <MenuItem Command="{x:Static y:Komutlar.Videolar}" />
+        <MenuItem Command="{x:Static y:Komutlar.SesliYayinlar}" />
+        <MenuItem Command="{x:Static y:Komutlar.Imsakiye}" />
         <MenuItem Command="{x:Static y:Komutlar.GununYazisi}" />
         <MenuItem Command="{x:Static y:Komutlar.Geri}" />
       </MenuItem>
@@ -127,6 +132,7 @@
         <Separator />
         <MenuItem Command="{x:Static y:Komutlar.SesKis}" />
         <MenuItem Command="{x:Static y:Komutlar.SesAc}" />
+        <MenuItem Command="{x:Static y:Komutlar.OkTuslari}" />
       </MenuItem>
       <MenuItem Header="Ya_rdım">
         <MenuItem Command="{x:Static y:Komutlar.Kilavuz}" />

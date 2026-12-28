@@ -49,6 +49,10 @@ public sealed class Kullanici
     public int AtlamaSuresi { get; set; } = 10;
     public bool SonrakineGec { get; set; } = true;
     public bool SesteDevam { get; set; } = true;
+    /// <summary>Ses çalarken ok tuşları gezinmek yerine sesi mi yönetsin?</summary>
+    public bool OkTuslariSes { get; set; } = true;
+    /// <summary>Son açılan imsakiyenin şehri; seçilmediyse sıfır.</summary>
+    public int ImsakiyeSehri { get; set; }
     public bool YeniYaziDenetimi { get; set; } = true;
     public bool SurumDenetimi { get; set; } = true;
     public bool GununYazisiHaberi { get; set; }
@@ -76,6 +80,19 @@ public sealed class Kullanici
         SesYerleri.Insert(0, new(adres, Math.Round(saniye, 1)));
         if (SesYerleri.Count > EnCokSes) SesYerleri.RemoveRange(EnCokSes, SesYerleri.Count - EnCokSes);
     }
+
+    /// <summary>Çalmaya başlayan bölümü en son dinlenen yapar. Böylece kitap, bölüm daha yeni başlamışken kapatılsa da orada kalır.</summary>
+    public void SesBasladi(string adres)
+    {
+        var yer = new SesYeri(adres, SesinYeri(adres));
+        SesYerleri.RemoveAll(s => s.Adres == adres);
+        SesYerleri.Insert(0, yer);
+        if (SesYerleri.Count > EnCokSes) SesYerleri.RemoveRange(EnCokSes, SesYerleri.Count - EnCokSes);
+    }
+
+    /// <summary>Satırlardan en son dinlenip yarıda bırakılan sesin sırası; yoksa eksi bir.</summary>
+    public int KalinanSatir(List<Oge> satirlar) => !satirlar.Exists(o => o.Ses) ? -1
+        : SesYerleri.Select(s => satirlar.FindIndex(o => o.Adres == s.Adres)).FirstOrDefault(i => i >= 0, -1);
 
     public void SesYeriSil(string adres) => SesYerleri.RemoveAll(s => s.Adres == adres);
 
@@ -122,8 +139,8 @@ public sealed class Kullanici
     private static Kullanici Coz(string json)
     {
         var k = JsonSerializer.Deserialize<Kullanici>(json) ?? new();
-        if (k.SikKullanilanlar is null || k.Gecmis is null || k.Kisayollar is null || k.Kisayollar.ContainsValue(null!)
-            || k.YerImleri is null || k.Listeler is null || k.Listeler.Any(l => l?.Ad is null || l.Yazilar is null || l.Yazilar.Contains(null!)) || k.SesYerleri is null || k.YerImleri.Any(y => y?.Alinti is null || y.Not is null))
+        if (k.SikKullanilanlar is null || k.SikKullanilanlar.Contains(null!) || k.Gecmis is null || k.Gecmis.Contains(null!) || k.Kisayollar is null || k.Kisayollar.ContainsValue(null!)
+            || k.YerImleri is null || k.Listeler is null || k.Listeler.Any(l => l?.Ad is null || l.Yazilar is null || l.Yazilar.Contains(null!)) || k.SesYerleri is null || k.SesYerleri.Any(s => s?.Adres is null) || k.YerImleri.Any(y => y?.Alinti is null || y.Not is null))
             throw new JsonException("Eksik alan.");
         k.YaziBoyutu = Math.Clamp(k.YaziBoyutu, 12, 60);
         k.SesDuzeyi = Math.Clamp(k.SesDuzeyi, 0, 1);

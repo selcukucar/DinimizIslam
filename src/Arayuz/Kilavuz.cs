@@ -11,7 +11,7 @@ public static partial class Kilavuz
     [
         ("Başlarken", """
             Bu kılavuz başlıklara ayrılmıştır. Ekran okuyucunuzun başlık tuşuyla, çoğunda H ile, bölümler arasında gezebilir ya da İçindekiler listesinden bir bölüme gidebilirsiniz.
-            Dinimiz İslam, dinimizislam.com sitesindeki yazıları Windows'ta rahatça okumanız için hazırlanmıştır. Bütünüyle klavyeyle kullanılabilir ve ekran okuyucularla uyumlu olacak şekilde tasarlanmıştır.
+            Dinimiz İslam, dinimizislam.com sitesindeki yazıları, sesli kitapları, sohbetleri ve imsakiyeyi Windows'ta rahatça kullanmanız için hazırlanmıştır. Bütünüyle klavyeyle kullanılabilir ve ekran okuyucularla uyumlu olacak şekilde tasarlanmıştır.
             Pencerede dört alan vardır: arama kutusu, konular ağacı, yazı listesi ve yazı metni.
             Uygulama açılınca konular ağacında başlarsınız.
             Bir yazıyı okumanın en kısa yolu: Yukarı ve aşağı okla bir konu seçin, Enter'a basıp yazı listesine geçin, yazıyı seçip yeniden Enter'a basın.
@@ -63,14 +63,39 @@ public static partial class Kilavuz
             {SesKis} sesi kısar, {SesAc} açar. Ekran okuyucunuzun sesi değişmez.
             {ArtArda} sesleri art arda çalar. Konular ağacındayken konunun ve alt konularının bütün seslerini, yazı listesindeyken seçili satırdan sonrakileri sırayla çalar. Sesi olmayan yazılar atlanır.
             Art arda çalarken {SesSonraki} yazının son bölümünden sıradaki yazıya geçer. {SesDurdur} hepsini bitirir. Hangi yazılarda ses olduğu tek tek bakılarak bulunur; sesi az olan konularda ilk ses biraz bekletebilir.
-            Ses çalarken başka yazılar okuyabilirsiniz.
             Yarıda bıraktığınız ses, uygulamayı kapatsanız bile sonraki sefer kaldığı yerden sürer. Çok bölümlü yazılarda en son dinlediğiniz bölüm açılır. {SesBasa} sesi baştan başlatır.
             {Uyku} uyku zamanlayıcısını açar. Süreyi ya da “Bu bölüm bitince”yi seçip Enter'a basın. Süre dolunca ses sessizce duraklar. {SesBilgi} kalan süreyi de söyler.
             YouTube ve Vimeo videoları da aynı tuşlarla uygulamanın içinde çalar. Uygulama içinde çalınmasına izin verilmeyen videolar tarayıcıda açılır.
             Videolar ve indirmediğiniz sesler için internet gerekir.
             """),
+        ("Ses çalarken ok tuşları", """
+            Konular ağacında, yazı listesinde ya da yazı metnindeyken ses çalıyorsa ok tuşları sesi yönetir.
+            Yukarı ok sesi açar, aşağı ok kısar. Sağ ok ileri, sol ok geri sarar.
+            Oklarla yeniden gezinmek için boşluk tuşuyla sesi duraklatın. Sesi sürdürünce oklar yine sesi yönetir.
+            Ses çalarken bir yandan da yazı okumak ya da konularda gezinmek isterseniz {OkTuslari} okları gezinmeye ayırır. Aynı tuş eski hâline döndürür. Bu seçenek Ayarlar'ın Ses sekmesinde de vardır.
+            Oklar gezinmeye ayrılmışken de {SesKis} kısar, {SesAc} açar, {SesGeri} geri, {SesIleri} ileri sarar.
+            """),
+        ("Sesli kitaplar ve sesli yayınlar", """
+            {SesliYayinlar} konular ağacındaki Sesli Yayınlar konusuna gider.
+            Sesli kitaplar bölümünde Tam İlmihâl, Mektûbât Tercemesi, İslâm Ahlâkı, Herkese Lâzım Olan Îmân, Namâz Kitâbı ve Hakîkat Kitâbevi'nin öteki Türkçe kitapları vardır.
+            Bir kitabı seçip Enter'a basın; bölümleri listelenir. Bölümde Enter'a basınca çalmaya başlar ve bitince sonraki bölüme geçer. {SesSonraki} sonraki, {SesOnceki} önceki bölüme gider.
+            Kitaba sonra döndüğünüzde kaldığınız bölüm kendiliğinden seçilir ve “burada kaldınız” diye okunur. Kitabın üzerindeyken {ArtArda} de kaldığınız yerden sürdürür.
+            Sesli dini konular, soru ve cevaplar bölümünde iman, namaz, oruç, zekât, aile gibi konulara ayrılmış 3.700’den çok ses vardır.
+            Ayrıca Sevgili Peygamberim, Evliyalar, Eshab-ı Kiram, Tarih ve Çocuk serileri, ilahiler ve sesli şiirler bulunur.
+            Bir bölümü adıyla bulmak için {Ara} ile arayın; sonuçlarda “ses” diye okunur.
+            Kitabı internetsiz dinlemek için konular ağacında kitabın üzerindeyken {SesIndir} ya da sağ tık menüsünü kullanın. Büyük kitapların inmesi uzun sürer.
+            """),
+        ("İmsakiye", """
+            {Imsakiye} imsakiyeyi açar. İlk seferde şehir listesi gelir; şehrin ilk harfine basarak ilerleyip Enter'a basın. Sonraki açılışlarda doğrudan son seçtiğiniz şehir gelir.
+            Her satır ramazanın bir günüdür. Yukarı ve aşağı okla gezerken günün tarihi ve bütün vakitleri okunur. Ramazandaysanız bugünün satırı seçili gelir.
+            Sağ ve sol ok o günün vakitlerini tek tek söyler: imsak, sabah, güneş, öğle, ikindi, akşam (iftar), yatsı.
+            Günlerin altında Kadir Gecesi, bayram namazı vakti ve sitenin notu bulunur.
+            Escape şehir listesine döner. Sağ tık menüsüyle günü ya da bütün imsakiyeyi kopyalayabilir, dosyaya kaydedebilir veya paylaşabilirsiniz.
+            Sitede hangi yılın imsakiyesi varsa o gösterilir ve yılı söylenir. Bir kez açtığınız imsakiye internet yokken de açılır.
+            Ses çalarken ok tuşları sesi yönettiği için imsakiyede gezinmeden önce sesi duraklatın.
+            """),
         ("Videolar", """
-            {Videolar} konular ağacının sonundaki Videolar konusuna gider.
+            {Videolar} konular ağacındaki Videolar konusuna gider.
             Altında üç sohbet programı vardır: Huzura Doğru, İslam ve Toplum, Gönül Pınarı. Ayrıca evliya filmleri ile sure ve dua videoları bulunur.
             Her programda önce sitenin konu adı verdiği seçme sohbetler, sonra yıllar gelir. Sağ okla yılı, sonra ayı açın; ayda Enter'a basıp günü seçin, yeniden Enter'a basın.
             Yayın arşivi 2016'dan düne kadardır; en yeni gün en üsttedir. Arşivde bölümler tarihle durur, konu adları yoktur. O gün yayın yoksa söylenir.
@@ -78,9 +103,9 @@ public static partial class Kilavuz
             Oynatma tuşları seslerinkiyle aynıdır: boşluk ya da {Oynat} duraklatır ve sürdürür, {SesDurdur} kapatır.
             """),
         ("Sesleri indirme", """
-            {SesIndir} açık yazının bütün seslerini bilgisayarınıza indirir. İndirme sürerken yeniden basarsanız durur; inen bölümler kalır.
+            {SesIndir} açık yazının bütün seslerini bilgisayarınıza indirir. Ses listesindeyken seçili sesi, ağaçta kitabın üzerindeyken bütün kitabı indirir. İndirme sürerken yeniden basarsanız durur; inen bölümler kalır.
             İndirilen sesler internetsiz çalar. Çalmak için aynı tuşu kullanırsınız: {Oynat}.
-            {IndirilenSesler} sesi indirilmiş yazıları listeler. Bu listede Delete, seçili yazının seslerini bilgisayardan siler; önce onayınız sorulur.
+            {IndirilenSesler} sesi indirilmiş yazıları ve kitapları listeler. Bu listede Delete, seçilenin seslerini bilgisayardan siler; önce onayınız sorulur.
             YouTube ve Vimeo videoları indirilemez.
             """),
         ("Yer imleri ve notlar", """
@@ -116,7 +141,7 @@ public static partial class Kilavuz
             {Ayarlar} ayarlar penceresini açar. Pencerede beş sekme vardır; sekme adındayken sağ ve sol okla, pencerenin her yerinde Ctrl+Tab ile gezebilirsiniz.
             Genel: tema, yazı boyutu ve açılışta devam etme.
             Bildirimler: hangi bilgilerin kendiliğinden söyleneceği.
-            Ses: sarma süresi, ses düzeyi, bölüm bitince ne olacağı ve kaldığı yerden sürdürme.
+            Ses: sarma süresi, ses düzeyi, bölüm bitince ne olacağı, kaldığı yerden sürdürme ve ses çalarken ok tuşları.
             Kısayollar: bütün kısayolların listesi ve değiştirilmesi.
             Veriler: kayıtlı yazılar, indirilen sesler, okuma geçmişi, yedekleme ve geri yükleme.
             Değişiklikler Kaydet düğmesine basınca geçerli olur. Yalnızca Veriler sekmesindeki işlemler hemen yapılır.
@@ -147,13 +172,14 @@ public static partial class Kilavuz
             """),
         ("Gizlilik", """
             Okuma geçmişiniz, yer imleriniz, notlarınız, sık kullanılanlarınız ve ayarlarınız yalnızca bu bilgisayarda durur, hiçbir yere gönderilmez.
-            Uygulama açılışta yeni yazılara bakmak için dinimizislam.com sitesine, yeni sürüme bakmak için GitHub'a bağlanır. İkisini de Ayarlar'dan kapatabilirsiniz. Bir videoyu oynattığınızda YouTube'a, Vimeo'ya ya da TGRT FM'in yayın arşivine de bağlanılır.
+            Uygulama açılışta yeni yazılara bakmak için dinimizislam.com sitesine, yeni sürüme bakmak için GitHub'a bağlanır. İkisini de Ayarlar'dan kapatabilirsiniz. Bir videoyu oynattığınızda YouTube'a, Vimeo'ya ya da TGRT FM'in yayın arşivine, sesli kitap dinlediğinizde Hakîkat Kitâbevi'nin sitesine de bağlanılır.
             Bu, site sahipleri tarafından hazırlanmış ya da onaylanmış resmî bir uygulama değildir.
             """),
         ("Sorun giderme", """
             “Siteye ulaşılamadı” deniyorsa internet bağlantınızı denetleyin. Kayıtlı yazılar yine açılır.
             “Sayfa okunamadı” deniyorsa sitenin tasarımı değişmiş olabilir. Yazıyı tarayıcıda okuyabilirsiniz; uygulamanın güncellenmesi gerekir.
             Yazıların içinde arama az sonuç veriyorsa bütün yazılar indirilmemiş olabilir.
+            Ok tuşlarıyla gezinemiyorsanız ses çalıyor olabilir. Boşlukla duraklatın ya da {OkTuslari} ile okları gezinmeye ayırın.
             Bir yazı listede yoksa konu listesini {Yenile} ile yenileyin.
             """)
     ];

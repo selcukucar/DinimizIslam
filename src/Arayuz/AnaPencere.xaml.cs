@@ -30,6 +30,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
     private CancellationTokenSource? _indirme, _sesIndirme;
     private readonly SesDeposu _sesler;
     private readonly YeniYazilar _yeniler;
+    private readonly ImsakiyeDeposu _imsakiyeler;
     private DateTime _yeniDenetimi;
     private readonly long _acilisAni = Environment.TickCount64;
     private bool _dokunuldu;
@@ -39,7 +40,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
     private ListeTuru _listeTuru;
     private string _sorgu = "";
 
-    private enum ListeTuru { Konu, Arama, Sik, Gecmis, YerImi, Yeni, Indirilen, Listeler, Kendi }
+    private enum ListeTuru { Konu, Arama, Sik, Gecmis, YerImi, Yeni, Indirilen, Listeler, Kendi, Imsakiye }
 
     public AnaPencere()
     {
@@ -47,8 +48,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
         // Küçük ekranlarda pencere dışarı taşmasın.
         Width = Math.Min(Width, SystemParameters.WorkArea.Width);
         Height = Math.Min(Height, SystemParameters.WorkArea.Height);
-        var klasor = Environment.GetEnvironmentVariable("DINIMIZ_VERI") ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DinimizIslam");
+        var klasor = App.VeriKlasoru;
         _klasor = klasor;
         _dizinServisi = new DizinServisi(Path.Combine(klasor, "dizin.json"));
         _yazilar = new YaziDeposu(_site, Path.Combine(klasor, "yazilar"));
@@ -60,7 +60,9 @@ public partial class AnaPencere : Window, IVeriIslemleri
         _ses = new SesOynatici(new Mp3Motoru(), new VideoMotoru(VideoAlani, klasor, Tarayici), _kullanici.SesDuzeyi, Bildir,
             () => _kullanici, _sesler.Yerel);
         _ses.SiraDisi = SiraDisi;
+        _ses.Anlik = m => { Durum.Text = m; Haber.Soyle(Durum, m, true); };
         _yeniler = new YeniYazilar(Path.Combine(klasor, "yeniler.json"));
+        _imsakiyeler = new ImsakiyeDeposu(_site, Path.Combine(klasor, "imsakiyeler"));
         _uyku.Tick += (_, _) => UykuDoldu();
         // Elektrik kesilirse de seste kalınan yer en çok yarım dakika kaybolsun.
         _yerSakla.Tick += (_, _) => { if (_ses.Caliyor) { _ses.YeriSakla(); _kullanici.Kaydet(_kullaniciDosyasi); } };
@@ -69,7 +71,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
         AyarlariUygula();
         (Agac.ContextMenu, Liste.ContextMenu) = (new(), new());
         YaziMetni.ContextMenu = new ContextMenu(); // Boş da olsa bulunmalı; içi her açılışta doldurulur.
-        PreviewKeyDown += (_, e) => { _dokunuldu = true; BoslukTusu(e); };
+        PreviewKeyDown += (_, e) => { _dokunuldu = true; BoslukTusu(e); OkTusu(e); };
         PreviewMouseDown += (_, _) => _dokunuldu = true;
 
         DiziniGoster(_dizinServisi.Yukle());
@@ -95,7 +97,9 @@ public partial class AnaPencere : Window, IVeriIslemleri
 
     private void DiziniGoster(Dizin dizin)
     {
+        SesArsivi.Ekle(dizin);
         VideoArsivi.Ekle(dizin, DateOnly.FromDateTime(DateTime.Now).AddDays(-1));
+        Imsakiye.Ekle(dizin);
         _dizin = dizin;
         _arama = new Arama(dizin);
         Agac.ItemsSource = dizin.Kokler.Select(k => new KonuDugumu(dizin, dizin.Konular[k], null)).ToList();
@@ -114,7 +118,12 @@ public partial class AnaPencere : Window, IVeriIslemleri
 
     private void KonuyuListele(KonuDugumu d)
     {
-        ListeyiDoldur(d.Konu.Ogeler.Select(o => new Satir(o)), d.Baslik, ListeTuru.Konu);
+        var (kalan, not) = d.Konu.Id == Imsakiye.Kok ? (d.Konu.Ogeler.FindIndex(o => o.Adres == Imsakiye.Taban + _kullanici.ImsakiyeSehri), "son seçtiğiniz")
+            : (_kullanici.KalinanSatir(d.Konu.Ogeler), "burada kaldınız");
+        ListeyiDoldur(d.Konu.Ogeler.Select((o, i) => new Satir(o, i == kalan ? not : "")), d.Baslik, ListeTuru.Konu);
+        if (kalan <= 0) return;
+        Liste.SelectedIndex = kalan;
+        Liste.ScrollIntoView(Liste.SelectedItem);
     }
 
     private void ListeyiDoldur(IEnumerable<Satir> satirlar, string ad, ListeTuru tur)
@@ -144,7 +153,8 @@ public partial class AnaPencere : Window, IVeriIslemleri
         }
         if (e.Key != Key.Enter || Agac.SelectedItem is not KonuDugumu d) return;
         e.Handled = true;
-        if (_listeTuru != ListeTuru.Konu) KonuyuListele(d); // Arama sonuçları gösteriliyorsa konuya geri döner.
+        // Arama sonuçları gösteriliyorsa konuya geri döner; kitapta ise en son dinlenen bölümü seçer.
+        if (_listeTuru != ListeTuru.Konu || _kullanici.KalinanSatir(d.Konu.Ogeler) >= 0) KonuyuListele(d);
         ListeyeOdaklan();
     }
 
@@ -167,13 +177,22 @@ public partial class AnaPencere : Window, IVeriIslemleri
 
     private void KonuyaGit(int id)
     {
-        if (YolBul(Kokler, id, []) is not { } yol) { Bildir("Bu konu listede bulunamadı."); return; }
+        if (id == SesArsivi.SitedekiKonu) id = SesArsivi.Kok;
+        // Konu ağaçta birden çok yerde olabilir; bulunulan konunun altındaki varsa oraya gidilir.
+        if ((Agac.SelectedItem is KonuDugumu simdi && simdi.Altlar.FirstOrDefault(a => a.Konu.Id == id) is { } alt ? Yolu(alt) : YolBul(Kokler, id, [])) is not { } yol) { Bildir("Bu konu listede bulunamadı."); return; }
         foreach (var d in yol.SkipLast(1)) d.Acik = true;
         var hedef = yol[^1];
         bool ayni = hedef.Secili;
         hedef.Secili = true;
         if (ayni) KonuyuListele(hedef);
         AgacaOdaklan();
+    }
+
+    private static List<KonuDugumu> Yolu(KonuDugumu d)
+    {
+        var yol = new List<KonuDugumu>();
+        for (KonuDugumu? x = d; x is not null; x = x.Ust) yol.Insert(0, x);
+        return yol;
     }
 
     private static List<KonuDugumu>? YolBul(IEnumerable<KonuDugumu> liste, int id, List<KonuDugumu> yol)
@@ -409,8 +428,8 @@ public partial class AnaPencere : Window, IVeriIslemleri
         else if (_listeTuru == ListeTuru.YerImi) _kullanici.YerImleri.Remove(r.Imi!);
         else if (_listeTuru == ListeTuru.Indirilen)
         {
-            if (_ses.Yuklu && _ses.YaziId == r.Oge.Id) { Bildir("Bu yazının sesi açık. Silmek için önce sesi durdurun."); return; }
-            if (MessageBox.Show(this, $"“{r.Baslik}” yazısının indirilmiş sesleri silinsin mi? Yeniden indirilebilir.", "Dinimiz İslam",
+            if (_ses.Yuklu && _ses.YaziId == r.Oge.Id) { Bildir("Bu sesler açık. Silmek için önce sesi durdurun."); return; }
+            if (MessageBox.Show(this, $"“{r.Baslik}” için indirilmiş sesler silinsin mi? Yeniden indirilebilir.", "Dinimiz İslam",
                 MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) { ListeyeOdaklan(); return; }
             if (_sesler.Sil(r.Oge.Id).Kalan > 0) { Bildir("Seslerin bir kısmı kullanımda, silinemedi."); ListeyeOdaklan(); return; }
         }
@@ -523,48 +542,6 @@ public partial class AnaPencere : Window, IVeriIslemleri
         if (!_ses.SessizDuraklat()) return;
         _kullanici.Kaydet(_kullaniciDosyasi);
         Durum.Text = "Uyku zamanlayıcısı sesi duraklattı."; // Uyuyanı uyandırmamak için seslendirilmez.
-    }
-
-    // ---- Ses indirme ----
-
-    private async void SesleriIndir(object s, RoutedEventArgs e)
-    {
-        if (_sesIndirme is not null) { _sesIndirme.Cancel(); return; }
-        if (_yazi is not { } yazi) { Bildir("Önce sesini indirmek istediğiniz yazıyı açın."); return; }
-        var sesler = yazi.Baglantilar.Where(b => b.Tur == BaglantiTuru.Ses).ToList();
-        if (sesler.Count == 0) { Bildir(yazi.Sesler.Count > 0 ? "Bu yazıdaki videolar indirilemez, yalnızca internetle izlenir." : "Bu yazıda ses yok."); return; }
-        int eksik = sesler.Count(b => _sesler.Yerel(yazi.Id, b) is null);
-        if (eksik == 0) { Bildir("Bu yazının sesleri zaten indirilmiş."); return; }
-        var iptal = _sesIndirme = new CancellationTokenSource();
-        Bildir($"{eksik} ses indiriliyor.{Ipucu("Durdurmak", Komutlar.SesIndir)}");
-        var son = Durum.Text;
-        try
-        {
-            var ilerleme = new Progress<(int Sira, int Yuzde)>(i =>
-            {
-                // Bu sırada başka bir bildirim yazıldıysa üstüne yazılmaz.
-                if (_sesIndirme == iptal && i.Yuzde % 10 == 0 && Durum.Text == son) Durum.Text = son = $"Ses indiriliyor: {i.Sira} / {sesler.Count}, yüzde {i.Yuzde}";
-            });
-            await _sesler.Indir(yazi.Id, sesler, ilerleme, iptal.Token);
-            _sesIndirme = null;
-            Bildir($"Sesler indirildi: {yazi.Baslik}. Artık internetsiz de çalar.");
-        }
-        catch (OperationCanceledException) when (iptal.IsCancellationRequested)
-        {
-            Bildir("Ses indirme durduruldu. İnen bölümler duruyor.");
-        }
-        catch (Exception h) when (h is IOException or UnauthorizedAccessException) { Bildir("Ses diske kaydedilemedi. Boş yer kalmamış olabilir."); }
-        catch (Exception h) { Bildir("Ses indirilemedi. " + (h is SayfaYokException ? "Dosya sitede yok." : HataMetni(h))); }
-        finally { _sesIndirme = null; }
-    }
-
-    private void IndirilenleriGoster(object s, RoutedEventArgs e)
-    {
-        var l = _sesler.Yazilar();
-        if (l.Count == 0) { Bildir("İndirilmiş ses yok." + Ipucu("Açık yazının seslerini indirmek", Komutlar.SesIndir)); return; }
-        ListeyiDoldur(l.Select(id => new Satir(new Oge(OgeTuru.Yazi, id, _yazilar.Kayitli(id)?.Baslik ?? $"{id} numaralı yazı"), _arama.KonuAdi(id))),
-            "İndirilen sesler", ListeTuru.Indirilen);
-        ListeyeOdaklan();
     }
 
     // ---- Yer imleri ----
@@ -728,6 +705,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
     /// <summary>Sitenin yönlendirdiği satırı hedefine göre açar: yazı ve konu uygulamada, video oynatıcıda, gerisi tarayıcıda.</summary>
     private async Task AdresAc(string adres, string baslik)
     {
+        if (SesArsivi.KonuNo(new Uri(adres)) is { } ses && _dizin.Konular.ContainsKey(ses)) { KonuyaGit(ses); return; }
         bool arsiv = VideoArsivi.ArsivMi(adres);
         if (!arsiv && !Ayristirici.SiteIci(new Uri(adres))) { Tarayici(adres); return; }
         _acilan?.Cancel();
@@ -748,7 +726,8 @@ public partial class AnaPencere : Window, IVeriIslemleri
             }
             var hedef = await _site.HedefBul(adres, iptal.Token);
             if (iptal.IsCancellationRequested) return;
-            if (Ayristirici.YerelSayfa(hedef) is { } y)
+            if (SesArsivi.KonuNo(hedef) is { } sesli && _dizin.Konular.ContainsKey(sesli)) { Durum.Text = "Konu açıldı."; KonuyaGit(sesli); }
+            else if (Ayristirici.YerelSayfa(hedef) is { } y)
             {
                 if (y.Tur == OgeTuru.Yazi) await YaziAc(y.Id);
                 else if (_dizin.Konular.ContainsKey(y.Id)) { Durum.Text = "Konu açıldı."; KonuyaGit(y.Id); }
@@ -809,7 +788,8 @@ public partial class AnaPencere : Window, IVeriIslemleri
     private void ListeTusu(object s, KeyEventArgs e)
     {
         if (e.Key == Key.Enter) { e.Handled = true; SeciliyiAc(); }
-        else if (e.Key == Key.Escape) { e.Handled = true; if (_listeTuru == ListeTuru.Kendi) ListeleriGoster(_acikListe); else AgacaOdaklan(); }
+        else if (e.Key == Key.Escape) { e.Handled = true; if (_listeTuru == ListeTuru.Kendi) ListeleriGoster(_acikListe); else if (_listeTuru == ListeTuru.Imsakiye) SehirleriGoster(); else AgacaOdaklan(); }
+        else if (_listeTuru == ListeTuru.Imsakiye && (e.Key is Key.Left or Key.Right) && Keyboard.Modifiers == ModifierKeys.None) { e.Handled = true; VakitOku(e.Key == Key.Right ? 1 : -1); }
         else if (e.Key == Key.Delete) { e.Handled = true; SeciliyiCikar(); }
     }
 
@@ -823,9 +803,12 @@ public partial class AnaPencere : Window, IVeriIslemleri
     {
         if (Liste.SelectedItem is not Satir { Oge: var o } satir) return;
         if (_listeTuru == ListeTuru.Listeler) { if (satir.Liste is { } l) ListeyiAc(l); else YeniListeOlustur(); return; }
+        if (_listeTuru == ListeTuru.Imsakiye) { Bildir(satir.Okunus); return; }
         switch (o.Tur)
         {
             case OgeTuru.Konu: KonuyaGit(o.Id); break;
+            case OgeTuru.Dis when o.Ses: SesSatiriniCal(o); break;
+            case OgeTuru.Dis when o.Sehir: _ = ImsakiyeAc(Imsakiye.SehirNo(o.Adres!)); break;
             case OgeTuru.Dis: _ = AdresAc(o.Adres!, o.Baslik); break;
             default: _ = YaziAc(o.Id, satir.Konum, sorgu: satir.Sorgu, imi: satir.Imi); break;
         }
@@ -1202,11 +1185,11 @@ public partial class AnaPencere : Window, IVeriIslemleri
         Sürüm {Surum}
         Geliştiren: Selçuk Uçar
 
-        Dinimiz İslam, dinimizislam.com sitesindeki yazıları, sesleri ve videoları Windows'ta klavyeyle ve ekran okuyucuyla rahatça kullanmak için hazırlanmış bir masaüstü uygulamasıdır.
+        Dinimiz İslam, dinimizislam.com sitesindeki yazıları, sesleri, videoları ve imsakiyeyi Windows'ta klavyeyle ve ekran okuyucuyla rahatça kullanmak için hazırlanmış bir masaüstü uygulamasıdır.
 
         Kaynak
-        Yazılar dinimizislam.com sitesinden alınır ve değiştirilmeden gösterilir. Sohbet programlarının bölümleri TGRT FM'in yayın arşivinden açılır.
-        Bu, resmî bir uygulama değildir. dinimizislam.com ya da TGRT FM tarafından hazırlanmamış ve onaylanmamıştır.
+        Yazılar dinimizislam.com sitesinden alınır ve değiştirilmeden gösterilir. Sohbet programlarının bölümleri TGRT FM'in yayın arşivinden, sesli kitaplar Hakîkat Kitâbevi'nin sitesinden açılır.
+        Bu, resmî bir uygulama değildir. dinimizislam.com, TGRT FM ya da Hakîkat Kitâbevi tarafından hazırlanmamış ve onaylanmamıştır.
 
         Gizlilik
         Okuma geçmişiniz, listeleriniz, yer imleriniz ve notlarınız yalnızca bu bilgisayarda durur.

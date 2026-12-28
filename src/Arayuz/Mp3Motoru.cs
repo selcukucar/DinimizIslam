@@ -14,6 +14,7 @@ public sealed class Mp3Motoru : ISesMotoru
     private FileStream? _dosya;
     private TimeSpan? _baslangic; // Ses açılana kadar gidilecek yer; oynatıcı daha önce konum kabul etmez.
     private bool _calsin;
+    private volatile int _no; // Her açılan sesin numarası; öncekinden geç gelen olaylar böyle ayıklanır.
     public event Action? Bitti;
     public event Action<string>? Hata;
 
@@ -28,12 +29,12 @@ public sealed class Mp3Motoru : ISesMotoru
             _oynatici.PlaybackSession.Position = b;
             if (_calsin) _oynatici.Play();
         });
-        _oynatici.MediaEnded += (_, _) => arayuz.BeginInvoke(() => Bitti?.Invoke());
-        _oynatici.MediaFailed += (_, _) => arayuz.BeginInvoke(() => Hata?.Invoke("Ses açılamadı. İnternet bağlantınızı denetleyin."));
+        _oynatici.MediaEnded += (_, _) => { int no = _no; arayuz.BeginInvoke(() => { if (no == _no) Bitti?.Invoke(); }); };
+        _oynatici.MediaFailed += (_, _) => { int no = _no; arayuz.BeginInvoke(() => { if (no == _no) Hata?.Invoke("Ses açılamadı. İnternet bağlantınızı denetleyin."); }); };
     }
 
     public bool Caliyor => _baslangic is not null ? _calsin
-        : _oynatici.PlaybackSession.PlaybackState is not (MediaPlaybackState.Paused or MediaPlaybackState.None);
+        : _oynatici.PlaybackSession.PlaybackState switch { MediaPlaybackState.Paused => false, MediaPlaybackState.None => _calsin, _ => true };
     public TimeSpan Konum
     {
         get => _baslangic ?? _oynatici.PlaybackSession.Position;
@@ -64,6 +65,7 @@ public sealed class Mp3Motoru : ISesMotoru
 
     public void Kapat()
     {
+        _no++;
         (_calsin, _baslangic) = (false, null);
         _oynatici.Source = null;
         _kaynak?.Dispose(); // İndirilmiş dosya kilitli kalmasın.

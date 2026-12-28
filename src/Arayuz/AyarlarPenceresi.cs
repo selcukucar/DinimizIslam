@@ -62,6 +62,7 @@ public sealed class AyarlarPenceresi : Window
         var sonraki = Onay("Ses bölümü bitince _sonrakine geç", k.SonrakineGec);
 
         var seste = Onay("Sesi _kaldığı yerden sürdür", k.SesteDevam);
+        var oklar = Onay("Ses çalarken _ok tuşları sesi yönetsin: yukarı aç, aşağı kıs, sağ ileri, sol geri", k.OkTuslariSes);
 
         // Kısayollar
         AutomationProperties.SetName(_kisayolListesi, "Kısayollar");
@@ -138,7 +139,7 @@ public sealed class AyarlarPenceresi : Window
         }
         Sekme("Genel", tema.Panel, boyut.Panel, devam, yeniYazi, yeniSurum);
         Sekme("Bildirimler", sesHaberi, konuHaberi, bagHaberi, sualHaberi, gununYazisi);
-        Sekme("Ses", atlama.Panel, duzey.Panel, sonraki, seste);
+        Sekme("Ses", atlama.Panel, duzey.Panel, sonraki, seste, oklar);
         Sekme("Kısayollar", _kisayolListesi, Yanyana(degistir, varsayilan, hepsi));
         Sekme("Veriler", bilgi, Yanyana(yazilariSil), sesBilgi, Yanyana(sesleriSil), Yanyana(gecmisiSil), Yanyana(yedekle, geri));
 
@@ -152,6 +153,7 @@ public sealed class AyarlarPenceresi : Window
             k.SualHaberi = sualHaberi.IsChecked == true;
             (k.AtlamaSuresi, k.SesDuzeyi, k.SonrakineGec) = (sureler[atlama.Kutu.SelectedIndex], duzey.Kutu.SelectedIndex / 10.0, sonraki.IsChecked == true);
             (k.SesteDevam, k.YeniYaziDenetimi, k.GununYazisiHaberi) = (seste.IsChecked == true, yeniYazi.IsChecked == true, gununYazisi.IsChecked == true);
+            k.OkTuslariSes = oklar.IsChecked == true;
             k.Kisayollar = _kisayollar;
             DialogResult = true;
         });

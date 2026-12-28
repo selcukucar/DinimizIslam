@@ -1,0 +1,205 @@
+using System.IO;
+using System.Net.Http;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Threading;
+using DinimizIslam.Cekirdek;
+
+namespace DinimizIslam.Arayuz;
+
+/// <summary>Sesli kitaplar ve seriler, çalan sesi yöneten ok tuşları, imsakiye.</summary>
+public partial class AnaPencere
+{
+    // ---- Ses satırları ----
+
+    private static Baglanti SesBaglantisi(Oge o) => new(BaglantiTuru.Ses, o.Baslik, o.Adres!);
+
+    private static List<Baglanti> Sesleri(Konu k) => k.Ogeler.Where(o => o.Ses).Select(SesBaglantisi).ToList();
+
+    /// <summary>Ses satırının içinde bulunduğu kitap ya da seri.</summary>
+    private Konu? SesKonusu(Oge o) =>
+        _listeTuru == ListeTuru.Konu && Agac.SelectedItem is KonuDugumu d && d.Konu.Ogeler.Contains(o) ? d.Konu
+            : _dizin.Konular.Values.FirstOrDefault(k => k.Ogeler.Contains(o));
+
+    private void SesSatiriniCal(Oge o)
+    {
+        if (SesKonusu(o) is { } k) KonununSesiniCal(k, o.Adres!);
+    }
+
+    /// <summary>Kitabı verilen bölümden çalar; sonraki ve önceki bölüm komutları kitabın içinde gezer.</summary>
+    private void KonununSesiniCal(Konu k, string adres)
+    {
+        SirayiBitir();
+        _listeVideosu = true;
+        var l = Sesleri(k);
+        _ses.Cal(k.Id, l, l.FindIndex(b => b.Adres == adres), k.Baslik);
+        CommandManager.InvalidateRequerySuggested();
+    }
+
+    private void SesliYayinlaraGit(object s, RoutedEventArgs e) => KonuyaGit(SesArsivi.Kok);
+
+    // ---- Ses indirme ----
+
+    private void SesleriIndir(object s, RoutedEventArgs e)
+    {
+        if (_sesIndirme is not null) { _sesIndirme.Cancel(); return; }
+        if (Liste.IsKeyboardFocusWithin && Liste.SelectedItem is Satir { Oge: { Ses: true } o } && SesKonusu(o) is { } k)
+            _ = SesIndir(k.Id, o.Baslik, [SesBaglantisi(o)]);
+        else if (Agac.IsKeyboardFocusWithin && Agac.SelectedItem is KonuDugumu d && d.Konu.Ogeler.Any(x => x.Ses)) KonununSesleriniIndir(d.Konu);
+        else if (_yazi is not { } yazi) Bildir("Önce sesini indirmek istediğiniz yazıyı ya da kitabı seçin.");
+        else if (yazi.Baglantilar.Where(b => b.Tur == BaglantiTuru.Ses).ToList() is { Count: > 0 } sesler) _ = SesIndir(yazi.Id, yazi.Baslik, sesler);
+        else Bildir(yazi.Sesler.Count > 0 ? "Bu yazıdaki videolar indirilemez, yalnızca internetle izlenir." : "Bu yazıda ses yok.");
+    }
+
+    private void KonununSesleriniIndir(Konu k)
+    {
+        var sesler = Sesleri(k);
+        int eksik = sesler.Count(b => _sesler.Yerel(k.Id, b) is null);
+        if (eksik > 20 && MessageBox.Show(this, $"“{k.Baslik}” için {eksik} ses indirilecek. Uzun sürebilir ve diskte çok yer kaplayabilir. Başlansın mı?", "Dinimiz İslam",
+            MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        _ = SesIndir(k.Id, k.Baslik, sesler);
+    }
+
+    private async Task SesIndir(int id, string ad, List<Baglanti> sesler)
+    {
+        if (_sesIndirme is not null) return;
+        int eksik = sesler.Count(b => _sesler.Yerel(id, b) is null);
+        if (eksik == 0) { Bildir("Zaten indirilmiş."); return; }
+        var iptal = _sesIndirme = new CancellationTokenSource();
+        Bildir($"{eksik} ses indiriliyor.{Ipucu("Durdurmak", Komutlar.SesIndir)}");
+        var son = Durum.Text;
+        try
+        {
+            var ilerleme = new Progress<(int Sira, int Yuzde)>(i =>
+            {
+                // Bu sırada başka bir bildirim yazıldıysa üstüne yazılmaz.
+                if (_sesIndirme == iptal && i.Yuzde % 10 == 0 && Durum.Text == son) Durum.Text = son = $"Ses indiriliyor: {i.Sira} / {sesler.Count}, yüzde {i.Yuzde}";
+            });
+            int atlanan = await _sesler.Indir(id, sesler, ilerleme, iptal.Token);
+            _sesIndirme = null;
+            Bildir(atlanan == eksik ? "Ses indirilemedi. Dosya sitede yok."
+                : $"Sesler indirildi: {ad}. Artık internetsiz de çalar.{(atlanan > 0 ? $" {atlanan} ses sitede bulunamadı." : "")}");
+        }
+        catch (OperationCanceledException) when (iptal.IsCancellationRequested)
+        {
+            if (!_kapanis.IsCancellationRequested) Bildir("Ses indirme durduruldu. İnen bölümler duruyor.");
+        }
+        catch (Exception h) when (h is IOException or UnauthorizedAccessException) { Bildir("Ses diske kaydedilemedi. Boş yer kalmamış olabilir."); }
+        catch (Exception h) { Bildir("Ses indirilemedi. " + HataMetni(h)); }
+        finally { _sesIndirme = null; }
+    }
+
+    private void IndirilenleriGoster(object s, RoutedEventArgs e)
+    {
+        var l = _sesler.Yazilar();
+        if (l.Count == 0) { Bildir("İndirilmiş ses yok." + Ipucu("Açık yazının ya da seçili kitabın seslerini indirmek", Komutlar.SesIndir)); return; }
+        ListeyiDoldur(l.Select(id => id < 0
+            ? new Satir(new Oge(OgeTuru.Konu, id, _dizin.Konular.GetValueOrDefault(id)?.Baslik ?? "Listeden kalkmış sesler"))
+            : new Satir(new Oge(OgeTuru.Yazi, id, _yazilar.Kayitli(id)?.Baslik ?? $"{id} numaralı yazı"), _arama.KonuAdi(id))), "İndirilen sesler", ListeTuru.Indirilen);
+        ListeyeOdaklan();
+    }
+
+    // ---- Ok tuşları ----
+
+    private bool _okIpucuVerildi;
+
+    /// <summary>
+    /// Ses çalarken yukarı ve aşağı ok sesi açıp kısar, sağ ve sol ok ileri geri sarar. Ses duraklatılınca ya da
+    /// ayar kapatılınca oklar yeniden gezinir. Kutularda, menülerde ve başka pencerelerde karışmaz.
+    /// </summary>
+    private void OkTusu(KeyEventArgs e)
+    {
+        if (e.Key is not (Key.Up or Key.Down or Key.Left or Key.Right) || Keyboard.Modifiers != ModifierKeys.None) return;
+        if (!_kullanici.OkTuslariSes || !_ses.Caliyor) return;
+        if (Keyboard.FocusedElement != YaziMetni && Keyboard.FocusedElement is not (TreeViewItem or ListBoxItem)) return;
+        e.Handled = true;
+        // Gezinmek isterken şaşırılmasın diye her açılışta bir kez açıklanır.
+        var ek = _okIpucuVerildi ? "" : $". Ses çalarken oklar sesi yönetir. Gezinmek için boşlukla duraklatın.{Ipucu("Okları hep gezinmeye ayırmak", Komutlar.OkTuslari)}";
+        _okIpucuVerildi = true;
+        if (e.Key is Key.Up or Key.Down) _ses.SesAyarla(e.Key == Key.Up ? 0.1 : -0.1, ek);
+        else _ses.Atla(e.Key == Key.Right ? 1 : -1, ek);
+    }
+
+    private void OkTuslariDegistir(object s, RoutedEventArgs e)
+    {
+        _kullanici.OkTuslariSes = !_kullanici.OkTuslariSes;
+        _okIpucuVerildi = true;
+        _kullanici.Kaydet(_kullaniciDosyasi);
+        Bildir(_kullanici.OkTuslariSes ? "Ses çalarken ok tuşları sesi yönetecek." : "Ok tuşları ses çalarken de gezinecek.");
+    }
+
+    // ---- İmsakiye ----
+
+    private Imsakiye? _imsakiye;
+    private Satir? _vakitSatiri;
+    private int _vakit;
+
+    /// <summary>Daha önce şehir seçildiyse doğrudan onun imsakiyesini, yoksa şehir listesini açar.</summary>
+    private void ImsakiyeyeGit(object s, RoutedEventArgs e)
+    {
+        if (Imsakiye.Sehirler.Any(x => x.No == _kullanici.ImsakiyeSehri)) _ = ImsakiyeAc(_kullanici.ImsakiyeSehri);
+        else SehirleriGoster();
+    }
+
+    private void SehirleriGoster()
+    {
+        if (Kokler.FirstOrDefault(k => k.Konu.Id == Imsakiye.Kok) is not { } d) return;
+        if (d.Secili) KonuyuListele(d); else d.Secili = true;
+        ListeyeOdaklan();
+    }
+
+    private async Task ImsakiyeAc(int il)
+    {
+        _acilan?.Cancel();
+        var iptal = _acilan = new CancellationTokenSource();
+        Durum.Text = "İmsakiye açılıyor…";
+        var haber = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        haber.Tick += (_, _) => { haber.Stop(); Bildir("İmsakiye açılıyor…"); };
+        haber.Start();
+        try
+        {
+            var (i, kayitli) = await _imsakiyeler.Al(il, iptal.Token);
+            if (iptal.IsCancellationRequested) return;
+            _imsakiye = i;
+            _kullanici.ImsakiyeSehri = il;
+            _kullanici.Kaydet(_kullaniciDosyasi);
+            var gun = DateOnly.FromDateTime(DateTime.Now);
+            ListeyiDoldur(i.Gunler.Select(g => new Satir(new Oge(OgeTuru.Yazi, 0, g.Baslik), g.Saatler, Gun: g))
+                .Concat(i.Notlar.Select(n => new Satir(new Oge(OgeTuru.Yazi, 0, n)))), i.Ad, ListeTuru.Imsakiye);
+            ListeBasligi.Text = i.Ad;
+            int bugun = i.GunSirasi(gun);
+            if (bugun >= 0) Liste.SelectedIndex = bugun;
+            Bildir($"{i.Ad}, {i.Gunler.Count} gün.{(bugun >= 0 ? " Bugün seçili." : i.Gecmis(gun) ? " Bu ramazan geride kaldı. Yeni imsakiye sitede yayımlanınca burada görünür." : "")}"
+                + $"{(kayitli ? " Siteye ulaşılamadı, daha önce kaydedilen gösteriliyor." : "")} Vakitleri tek tek dinlemek için sağ ve sol ok.");
+            ListeyeOdaklan();
+        }
+        catch (Exception h) { if (!iptal.IsCancellationRequested) Bildir(h is SayfaYokException ? "İmsakiye sitede bulunamadı." : HataMetni(h)); }
+        finally { haber.Stop(); }
+    }
+
+    /// <summary>Seçili günün vakitlerini tek tek söyler.</summary>
+    private void VakitOku(int yon)
+    {
+        if (Liste.SelectedItem is not Satir { Gun: { } g } r) return;
+        if (_vakitSatiri != r) (_vakitSatiri, _vakit) = (r, yon > 0 ? -1 : g.Vakitler.Count);
+        _vakit = Math.Clamp(_vakit + yon, 0, g.Vakitler.Count - 1);
+        Bildir($"{g.Vakitler[_vakit].Ad} {g.Vakitler[_vakit].Saat}");
+    }
+
+    private void ImsakiyeMenusu(ContextMenu m, Satir r)
+    {
+        var i = _imsakiye!;
+        Ekle(m, r.Gun is null ? "_Satırı kopyala" : "Bu _günü kopyala", () => Panoya(() => Clipboard.SetText(r.Gun is null ? r.Baslik : $"{i.Sehir}, {r.Baslik}: {r.Ek}"), "Kopyalandı."));
+        Ekle(m, "_Bütün imsakiyeyi kopyala", () => Panoya(() => Clipboard.SetText(i.Metin()), "İmsakiye kopyalandı."));
+        Ekle(m, "_Metin dosyası olarak kaydet…", () =>
+        {
+            var d = new Microsoft.Win32.SaveFileDialog { Filter = "Metin dosyası (*.txt)|*.txt", FileName = i.Ad + ".txt" };
+            if (d.ShowDialog(this) == true) Diske(() => File.WriteAllText(d.FileName, i.Metin(), System.Text.Encoding.UTF8), "İmsakiye kaydedildi.");
+        });
+        Ekle(m, "_Paylaş…", () => Paylas(i.Ad, i.Metin()));
+        Ekle(m, "Başka _şehir seç", SehirleriGoster, "Escape");
+        Ekle(m, "_Tarayıcıda aç", () => Tarayici(Imsakiye.Taban + i.Il));
+    }
+}

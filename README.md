@@ -20,6 +20,8 @@ Uygulama dijital olarak imzalı olmadığından Windows ilk açılışta "Window
 - Konular ağacında gezinme, başlıklarda ve yazıların içinde arama
 - Suallerin arasında tek tuşla gezinme ve yazının içinde bulma
 - Sesleri ve videoları uygulamanın içinde, kaldığı yerden ya da art arda çalma
+- Sesli kitaplar (Tam İlmihâl, İslâm Ahlâkı ve ötekiler), sesli dini konular, soru ve cevaplar
+- 81 il için satır satır okunan imsakiye
 - 2016'dan bugüne Huzura Doğru, İslam ve Toplum, Gönül Pınarı arşivi
 - Yer imleri, notlar, sık kullanılanlar ve kendi listeleriniz
 - Yazıları ve sesleri internetsiz kullanmak için indirme
@@ -37,7 +39,7 @@ Okuma geçmişi, yer imleri, notlar ve listeler yalnızca bilgisayarınızda, `%
 
 - `src/Cekirdek`: siteyi okuma, konu dizini, arama ve çevrimdışı kayıt
 - `src/Arayuz`: WPF arayüzü
-- `src/Konsol`: geliştirici aracı (`dizin <dosya>`, `yazi <no>`)
+- `src/Konsol`: geliştirici aracı (`dizin <dosya>`, `sesler <dosya>`, `yazi <no>`)
 - `src/Testler`: otomatik testler
 
 Testler: `dotnet test src/Testler`
@@ -47,5 +49,8 @@ Testler: `dotnet test src/Testler`
 
 Uygulamayla gelen konu dizinini yenileme:
 `dotnet run --project src/Konsol -- dizin src/Cekirdek/Veri/dizin.json`
+
+Ses listesini yenileme:
+`dotnet run --project src/Konsol -- sesler src/Cekirdek/Veri/sesler.json`
 
 Yeni sürüm: `src/Arayuz/DinimizIslam.Arayuz.csproj` içindeki sürümü artırın, `notlar/v<sürüm>.md` dosyasını yazın, sonra `v<sürüm>` etiketini gönderin. Gerisini GitHub yapar.

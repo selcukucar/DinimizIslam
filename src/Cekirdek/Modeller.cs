@@ -11,9 +11,17 @@ public sealed record Oge(OgeTuru Tur, int Id, string Baslik, string? Adres = nul
     [JsonIgnore]
     public bool Video => Tur == OgeTuru.Dis && (Adres!.Contains("v=yt", StringComparison.OrdinalIgnoreCase) || VideoArsivi.ArsivMi(Adres));
 
+    /// <summary>Doğrudan bir ses dosyası olan satır; sesli kitapların bölümleri böyledir.</summary>
+    [JsonIgnore]
+    public bool Ses => Tur == OgeTuru.Dis && Adres!.EndsWith(".mp3", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>İmsakiyesi açılan şehir.</summary>
+    [JsonIgnore]
+    public bool Sehir => Tur == OgeTuru.Dis && Adres!.StartsWith(Imsakiye.Taban, StringComparison.Ordinal);
+
     /// <summary>Sitedeki başka bir sayfaya yönlenen satır.</summary>
     [JsonIgnore]
-    public bool SiteIci => Tur == OgeTuru.Dis && Ayristirici.SiteIci(new Uri(Adres!));
+    public bool SiteIci => Tur == OgeTuru.Dis && !Ses && Ayristirici.SiteIci(new Uri(Adres!));
 }
 
 public sealed record Konu(int Id, string Baslik, List<Oge> Ogeler);

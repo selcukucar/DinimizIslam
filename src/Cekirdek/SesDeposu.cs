@@ -14,14 +14,18 @@ public sealed class SesDeposu(SiteIstemcisi istemci, string klasor)
     public string? Yerel(int yaziId, Baglanti b) =>
         b.Tur == BaglantiTuru.Ses && Dosya(yaziId, b) is var d && File.Exists(d) ? d : null;
 
-    public async Task Indir(int yaziId, IReadOnlyList<Baglanti> sesler, IProgress<(int Sira, int Yuzde)>? ilerleme, CancellationToken iptal)
+    /// <returns>Sitede bulunamadığı için atlanan ses sayısı. Bir ölü dosya, kitabın geri kalanını durdurmaz.</returns>
+    public async Task<int> Indir(int yaziId, IReadOnlyList<Baglanti> sesler, IProgress<(int Sira, int Yuzde)>? ilerleme, CancellationToken iptal)
     {
+        int atlanan = 0;
         for (int i = 0; i < sesler.Count; i++)
         {
             if (Yerel(yaziId, sesler[i]) is not null) continue;
             int sira = i + 1;
-            await istemci.DosyaIndir(new Uri(sesler[i].Adres), Dosya(yaziId, sesler[i]), y => ilerleme?.Report((sira, y)), iptal);
+            try { await istemci.DosyaIndir(new Uri(sesler[i].Adres), Dosya(yaziId, sesler[i]), y => ilerleme?.Report((sira, y)), iptal); }
+            catch (SayfaYokException) { atlanan++; }
         }
+        return atlanan;
     }
 
     public List<int> Yazilar() => Klasorler().Where(k => k.Dizin.EnumerateFiles("*.mp3").Any())

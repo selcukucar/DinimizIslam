@@ -8,5 +8,6 @@
   <ItemGroup>
     <PackageReference Include="AngleSharp" Version="1.*" />
     <EmbeddedResource Include="Veri\dizin.json" LogicalName="dizin.json" Condition="Exists('Veri\dizin.json')" />
+    <EmbeddedResource Include="Veri\sesler.json" LogicalName="sesler.json" Condition="Exists('Veri\sesler.json')" />
   </ItemGroup>
 </Project>

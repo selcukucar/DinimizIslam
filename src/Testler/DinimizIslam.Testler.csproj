@@ -12,6 +12,7 @@
     <ProjectReference Include="..\Cekirdek\DinimizIslam.Cekirdek.csproj" />
     <Using Include="Xunit" />
   </ItemGroup>
+  <ItemGroup><None Include="Veri\*" CopyToOutputDirectory="PreserveNewest" /></ItemGroup>
   <!-- Oynatıcının mantığı pencereden bağımsızdır; sahte motorlarla denenir. -->
   <ItemGroup><Compile Include="..\Arayuz\SesOynatici.cs" /></ItemGroup>
 </Project>

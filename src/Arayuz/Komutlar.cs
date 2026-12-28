@@ -21,6 +21,8 @@ public static class Komutlar
         YeniYazilar = Yap("Yeni ya_zılar", "Ctrl+D7"),
         IndirilenSesler = Yap("İndirilen sesle_r", "Ctrl+D8"),
         Videolar = Yap("_Videolar", "Ctrl+D9"),
+        SesliYayinlar = Yap("Sesli yayı_nlar", "Ctrl+H"),
+        Imsakiye = Yap("İmsaki_ye", "Ctrl+M"),
         GununYazisi = Yap("_Günün yazısı", "Ctrl+G"),
         Devam = Yap("Kaldığım yerden _devam et", "Ctrl+R"),
         Geri = Yap("_Önceki yazıya dön", "Alt+Left"),
@@ -61,6 +63,7 @@ public static class Komutlar
         SesIndir = Yap("Yazının ses_lerini indir", "Ctrl+S"),
         SesKis = Yap("Sesi _kıs", "Ctrl+F7"),
         SesAc = Yap("Sesi _aç", "Ctrl+F9"),
+        OkTuslari = Yap("Ok tuşları _çalan sesi yönetsin ya da gezinsin", "Ctrl+Shift+O"),
         Yenile = Yap("Konu listesini siteden _yenile", "F5"),
         Ayarlar = Yap("_Ayarlar…", "Ctrl+OemComma"),
         Kilavuz = Yap("Kullanım _kılavuzu", "F1"),
@@ -69,9 +72,9 @@ public static class Komutlar
     public static readonly (string Ad, RoutedUICommand[] Komutlar)[] Gruplar =
     [
         ("Arama", [Ara, IcerikAra, YazidaBul, SonrakiEslesme, OncekiEslesme]),
-        ("Gezinme", [Konular, Yazilar, Metin, SonrakiSual, OncekiSual, SikListe, Listelerim, Gecmis, YerImleri, YeniYazilar, IndirilenSesler, Videolar, GununYazisi, Devam, Geri, SonrakiBolum, OncekiBolum]),
+        ("Gezinme", [Konular, Yazilar, Metin, SonrakiSual, OncekiSual, SikListe, Listelerim, Gecmis, YerImleri, YeniYazilar, IndirilenSesler, Videolar, SesliYayinlar, Imsakiye, GununYazisi, Devam, Geri, SonrakiBolum, OncekiBolum]),
         ("Yazı", [SikDegistir, ListeyeEkle, YerImiEkle, SonrakiYerImi, OncekiYerImi, Baglantilar, Kopyala, ParagrafKopyala, AdresKopyala, ResimKopyala, ResimKaydet, MetinKaydet, Paylas, SeciliAra, Tarayici, Buyut, Kucult]),
-        ("Ses", [Oynat, SesDurdur, SesBilgi, SesGeri, SesIleri, SesOnceki, SesSonraki, SesBasa, ArtArda, Uyku, SesIndir, SesKis, SesAc]),
+        ("Ses", [Oynat, SesDurdur, SesBilgi, SesGeri, SesIleri, SesOnceki, SesSonraki, SesBasa, ArtArda, Uyku, SesIndir, SesKis, SesAc, OkTuslari]),
         ("Uygulama", [Yenile, Ayarlar, Kilavuz, Kisayollar])
     ];
 

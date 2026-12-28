@@ -63,7 +63,18 @@ public sealed class VideoMotoru(Border alan, string klasor, Action<string> taray
         c.Settings.AreDevToolsEnabled = c.Settings.AreDefaultContextMenusEnabled = c.Settings.IsStatusBarEnabled = false;
         c.NewWindowRequested += (_, e) => { e.Handled = true; tarayicidaAc(e.Uri); };
         c.WebMessageReceived += (_, e) => { if (e.Source.StartsWith(Adres, StringComparison.Ordinal)) Mesaj(e.WebMessageAsJson); };
-        c.ProcessFailed += (_, _) => { if (_acik is not null) TarayicidaAc(); };
+        c.ProcessFailed += (_, e) =>
+        {
+            // Ekran kartı gibi yardımcı süreçler kendiliğinden toparlanır; yalnızca oynatıcının kendisi çökerse yeniden kurulur.
+            if (e.ProcessFailedKind is not (CoreWebView2ProcessFailedKind.BrowserProcessExited or CoreWebView2ProcessFailedKind.RenderProcessExited)) return;
+            alan.Dispatcher.BeginInvoke(() =>
+            {
+                if (_web is null) return;
+                _web.Dispose();
+                (_web, _hazirlik, alan.Child) = (null, null, null);
+                if (_acik is not null) TarayicidaAc();
+            });
+        };
         c.AddWebResourceRequestedFilter(Adres + "*", CoreWebView2WebResourceContext.All);
         c.WebResourceRequested += (_, e) => e.Response = c.Environment.CreateWebResourceResponse(
             new MemoryStream(Encoding.UTF8.GetBytes(Sayfa)), 200, "OK",

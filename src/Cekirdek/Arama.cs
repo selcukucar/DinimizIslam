@@ -99,7 +99,7 @@ public sealed class Arama
         foreach (var konu in dizin.Konular.Values)
         {
             // Yalnızca tarihten oluşan binlerce arşiv satırı arama sonuçlarını boğmasın.
-            if (konu.Id < VideoArsivi.Kok && konu.Ogeler.All(o => o.Tur == OgeTuru.Konu || VideoArsivi.ArsivMi(o.Adres))) continue;
+            if (VideoArsivi.TarihDali(konu)) continue;
             foreach (var o in konu.Ogeler) Ekle(o, konu.Baslik);
         }
     }

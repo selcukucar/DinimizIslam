@@ -31,6 +31,10 @@ public static partial class VideoArsivi
 
     public static bool ArsivMi(string? adres) => adres?.StartsWith(Sunucu, StringComparison.Ordinal) == true;
 
+    /// <summary>Yalnızca yıl, ay ve günlerden oluşan arşiv dalı mı?</summary>
+    public static bool TarihDali(Konu k) => (k.Id <= -1_000_000 || Programlar.Any(p => p.Id == k.Id))
+        && k.Ogeler.All(o => o.Tur == OgeTuru.Konu || ArsivMi(o.Adres));
+
     /// <summary>Sitedeki video sayfasının uygulamadaki karşılığı olan konu.</summary>
     public static int? KonuNo(Uri uri) => !Ayristirici.SiteIci(uri) ? null
         : uri.AbsolutePath.Equals("/video/default.asp", StringComparison.OrdinalIgnoreCase) && uri.Query == "?id=1" ? SitedekiBolumler[0]

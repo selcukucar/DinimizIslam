@@ -58,8 +58,12 @@ public partial class AnaPencere
             Ekle(m, "Listeyi si_l…", SeciliyiCikar, "Delete");
             return;
         }
-        Ekle(m, o.Tur == OgeTuru.Konu ? "Konuya _git" : o.Video ? "_Oynat" : "_Aç", SeciliyiAc, "Enter");
+        if (_listeTuru == ListeTuru.Imsakiye) { ImsakiyeMenusu(m, r); return; }
+        Ekle(m, o.Tur == OgeTuru.Konu ? "Konuya _git" : o.Video || o.Ses ? "_Oynat" : "_Aç", SeciliyiAc, "Enter");
         if (Sesli(o)) Ekle(m, "_Buradan başlayarak sesleri art arda çal", ListeyiCal, Komutlar.Tusu(Komutlar.ArtArda));
+        if (_sesIndirme is not null && (o.Ses || o.Tur == OgeTuru.Konu)) Ekle(m, "Ses indirmeyi dur_dur", () => _sesIndirme?.Cancel(), Komutlar.Tusu(Komutlar.SesIndir));
+        else if (o.Ses && SesKonusu(o) is { } sk && _sesler.Yerel(sk.Id, SesBaglantisi(o)) is null)
+            Ekle(m, "Bu sesi _indir", () => _ = SesIndir(sk.Id, o.Baslik, [SesBaglantisi(o)]), Komutlar.Tusu(Komutlar.SesIndir));
         if (o.Tur == OgeTuru.Yazi)
         {
             bool sik = _kullanici.SikMi(o.Id);
@@ -68,7 +72,7 @@ public partial class AnaPencere
             if (_listeTuru == ListeTuru.YerImi) m.Items.Add(new MenuItem { Command = Komutlar.YerImiEkle, CommandTarget = Liste, Header = "Yer iminin _notunu düzenle…" });
             if (_yazilar.Kayitli(o.Id) is null) Ekle(m, "İnternetsiz okumak için _indir", () => _ = YaziyiIndir(o));
         }
-        if (o.Tur == OgeTuru.Konu) { SesEkle(m, o.Id); KonuIndirEkle(m, o.Id); }
+        if (o.Tur == OgeTuru.Konu && _dizin.Konular.ContainsKey(o.Id)) { SesEkle(m, o.Id); KonuIndirEkle(m, o.Id); }
         if (_listeTuru is ListeTuru.Sik or ListeTuru.Gecmis or ListeTuru.YerImi or ListeTuru.Indirilen or ListeTuru.Kendi)
             Ekle(m, _listeTuru == ListeTuru.Indirilen ? "İndirilen sesleri si_l…" : "_Listeden çıkar", SeciliyiCikar, "Delete");
         if (o.Id < 0) return;
@@ -115,6 +119,7 @@ public partial class AnaPencere
         m.Items.Clear();
         Ekle(m, "Yazı _listesine geç", () => { KonuyuListele(d); ListeyeOdaklan(); }, "Enter");
         if (d.Altlar.Count > 0) Ekle(m, d.Acik ? "_Daralt" : "_Genişlet", () => { d.Acik = !d.Acik; AgacaOdaklan(); }, d.Acik ? "Sol ok" : "Sağ ok");
+        if (_sesIndirme is not null) Ekle(m, "Ses indirmeyi dur_dur", () => _sesIndirme?.Cancel(), Komutlar.Tusu(Komutlar.SesIndir));
         SesEkle(m, d.Konu.Id);
         KonuIndirEkle(m, d.Konu.Id);
         if (d.Konu.Id < 0) return;
@@ -125,6 +130,8 @@ public partial class AnaPencere
     private void SesEkle(ContextMenu m, int konu)
     {
         if (_dizin.AltOgeler(konu).Any(Sesli)) Ekle(m, "Bütün _seslerini art arda çal", () => KonuyuCal(konu), Komutlar.Tusu(Komutlar.ArtArda));
+        var k = _dizin.Konular[konu];
+        if (_sesIndirme is null && k.Ogeler.Count(o => o.Ses) is var n and > 0) Ekle(m, $"Bütün seslerini _indir ({n} ses)…", () => KonununSesleriniIndir(k));
     }
 
     private void KonuIndirEkle(ContextMenu m, int konu)

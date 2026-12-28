@@ -74,7 +74,7 @@ public partial class AnaPencere
 
     private void ListelerKaydet(string sonuc) => Bildir(_kullanici.Kaydet(_kullaniciDosyasi) ? sonuc : "Listeler diske kaydedilemedi.");
 
-    private Satir? ListedekiYazi => Liste.IsKeyboardFocusWithin && _listeTuru != ListeTuru.Listeler
+    private Satir? ListedekiYazi => Liste.IsKeyboardFocusWithin && _listeTuru is not (ListeTuru.Listeler or ListeTuru.Imsakiye)
         && Liste.SelectedItem is Satir { Oge.Tur: OgeTuru.Yazi } r ? r : null;
 
     private void ListeyeEklenirMi(object s, CanExecuteRoutedEventArgs e) => e.CanExecute = _yazi is not null || ListedekiYazi is not null;
@@ -121,7 +121,7 @@ public partial class AnaPencere
     private SesSirasi? _sira;
     private CancellationTokenSource? _siraArama;
 
-    private static bool Sesli(Oge o) => o.Tur == OgeTuru.Yazi || o.Video || o.SiteIci;
+    private static bool Sesli(Oge o) => o.Tur == OgeTuru.Yazi || o.Video || o.Ses || o.SiteIci;
 
     /// <summary>Ağaçta seçili konuyu, başka yerde listeyi seçili satırdan başlayarak çalar.</summary>
     private void ArtArda(object s, RoutedEventArgs e)
@@ -130,13 +130,24 @@ public partial class AnaPencere
         else ListeyiCal();
     }
 
-    private void KonuyuCal(int konu) => SirayiBaslat(_dizin.Konular[konu].Baslik, _dizin.AltOgeler(konu).Where(Sesli).ToList());
+    private void KonuyuCal(int konu)
+    {
+        var k = _dizin.Konular[konu];
+        if (k.Ogeler.Count > 0 && k.Ogeler.All(o => o.Ses))
+        {
+            // Bütünüyle sesten oluşan kitapta aranacak bir şey yoktur; kaldığı bölümden sürer.
+            KonununSesiniCal(k, k.Ogeler[Math.Max(0, _kullanici.KalinanSatir(k.Ogeler))].Adres!);
+            _ses.Surekli = true;
+        }
+        else SirayiBaslat(k.Baslik, _dizin.AltOgeler(konu).Where(Sesli).ToList());
+    }
 
     private void ListeyiCal()
     {
-        if (Liste.SelectedItem is not Satir r) { Bildir("Önce bir konu ya da yazı seçin."); return; }
+        if (Liste.SelectedItem is not Satir r || _listeTuru == ListeTuru.Imsakiye) { Bildir("Önce bir konu ya da yazı seçin."); return; }
         if (_listeTuru == ListeTuru.Listeler) SirayiBaslat(r.Baslik, r.Liste?.Yazilar.ToList() ?? []);
         else if (r.Oge.Tur == OgeTuru.Konu) KonuyuCal(r.Oge.Id);
+        else if (r.Oge.Ses && _listeTuru == ListeTuru.Konu) { SesSatiriniCal(r.Oge); _ses.Surekli = true; }
         else SirayiBaslat(System.Windows.Automation.AutomationProperties.GetName(Liste),
             Liste.Items.Cast<Satir>().Skip(Liste.SelectedIndex).Select(x => x.Imi is { } i ? x.Oge with { Baslik = i.Baslik } : x.Oge).Where(Sesli).ToList());
     }
@@ -202,14 +213,16 @@ public partial class AnaPencere
     private async Task<SatirSesi> SesleriAl(Oge o, CancellationToken iptal)
     {
         if (o.Tur == OgeTuru.Yazi) return await YaziSesleri(o.Id, iptal);
+        if (o.Ses) return new(SesKonusu(o)?.Id ?? 0, [SesBaglantisi(o)]);
         if (VideoArsivi.ArsivMi(o.Adres!))
             return new(0, VideoArsivi.Video(await _site.SayfaAl(o.Adres!, TimeSpan.FromSeconds(8), iptal), o.Adres!) is { } v ? [v] : []);
         await Task.Delay(250, iptal);
         var hedef = await _site.HedefBul(o.Adres!, iptal);
         if (Ayristirici.Video(hedef) is not null) return new(0, [new(BaglantiTuru.Video, o.Baslik, hedef.AbsoluteUri)]);
         var yerel = Ayristirici.YerelSayfa(hedef);
-        if (yerel is { Tur: OgeTuru.Yazi } y) return await YaziSesleri(y.Id, iptal);
-        int? konu = yerel?.Id ?? VideoArsivi.KonuNo(hedef);
+        var sesli = SesArsivi.KonuNo(hedef) is { } n && _dizin.Konular.ContainsKey(n) ? n : (int?)null;
+        if (sesli is null && yerel is { Tur: OgeTuru.Yazi } y) return await YaziSesleri(y.Id, iptal);
+        int? konu = sesli ?? yerel?.Id ?? VideoArsivi.KonuNo(hedef);
         return new(0, [], konu is { } k && _dizin.Konular.ContainsKey(k) ? _dizin.AltOgeler(k).Where(Sesli).ToList() : null);
     }
 

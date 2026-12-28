@@ -46,6 +46,8 @@ public sealed class SesOynatici
                 _bitti = true; // Kapanırken "kaldığı yer" olarak yeniden yazılmasın.
                 bool dur = BolumSonundaDur;
                 BolumSonundaDur = false;
+                // Uyku zamanlayıcısı bölüm sonunda durdurunca kitap sonraki bölümden sürsün.
+                if (_sira + 1 < _liste.Count) _kullanici().SesBasladi(_liste[_sira + 1].Adres);
                 if (!dur && (SonrakineGec || Surekli) && _sira + 1 < _liste.Count) Baslat(_sira + 1);
                 else { Kapat(); if (!dur && SiraDisi?.Invoke(1) != true) _bildir("Ses bitti."); }
             };
@@ -53,6 +55,8 @@ public sealed class SesOynatici
         }
     }
 
+    /// <summary>Tuşa basılı tutulunca art arda gelen kısa haberler; verilmezse ötekiler gibi söylenir.</summary>
+    public Action<string>? Anlik { get; set; }
     public int AtlamaSuresi { get; set; } = 10;
     public bool SonrakineGec { get; set; } = true;
     /// <summary>Art arda çalma açıkken yazının bölümleri, ayar ne olursa olsun birbirini izler.</summary>
@@ -83,6 +87,7 @@ public sealed class SesOynatici
         _motor = _liste[sira].Tur == BaglantiTuru.Video ? _video : _mp3;
         var b = _liste[sira];
         var bas = TimeSpan.FromSeconds(_kullanici().SesteDevam ? _kullanici().SesinYeri(b.Adres) : 0);
+        if (_liste.Count > 1) _kullanici().SesBasladi(b.Adres);
         var yerel = _yerel(YaziId, b);
         _bildir($"Çalıyor: {Ad}{(bas > TimeSpan.Zero ? $", kaldığı yerden, {Sure(bas)}" : "")}");
         _motor.Ac(yerel is null ? b : b with { Adres = new Uri(yerel).AbsoluteUri }, bas);
@@ -132,21 +137,21 @@ public sealed class SesOynatici
 
     private void Kapat() { YeriSakla(); _liste = []; YaziId = 0; BolumSonundaDur = false; _motor.Kapat(); }
 
-    public void Atla(int yon)
+    public void Atla(int yon, string ek = "")
     {
         var yeni = _motor.Konum + TimeSpan.FromSeconds(yon * AtlamaSuresi);
         if (yeni < TimeSpan.Zero) yeni = TimeSpan.Zero;
         if (_motor.Toplam > TimeSpan.Zero && yeni > _motor.Toplam) yeni = _motor.Toplam;
         _motor.Konum = yeni;
-        _bildir(Sure(yeni));
+        (Anlik ?? _bildir)(Sure(yeni) + ek);
     }
 
     public void DuzeyKoy(double duzey) => Duzey = _mp3.Duzey = _video.Duzey = Math.Clamp(Math.Round(duzey, 1), 0, 1);
 
-    public void SesAyarla(double fark)
+    public void SesAyarla(double fark, string ek = "")
     {
         DuzeyKoy(Duzey + fark);
-        _bildir($"Ses düzeyi yüzde {Duzey * 100:F0}");
+        (Anlik ?? _bildir)($"Ses düzeyi yüzde {Duzey * 100:F0}{ek}");
     }
 
     public void Bilgi(string ek) => _bildir($"{Ad}, {Sure(_motor.Konum)}"

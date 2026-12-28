@@ -31,9 +31,12 @@ public sealed class KonuDugumu : INotifyPropertyChanged
         get
         {
             int yazi = Konu.Ogeler.Count(o => o.Tur == OgeTuru.Yazi),
-                video = Konu.Ogeler.Count(o => o.Video), dis = Konu.Ogeler.Count(o => o.Tur == OgeTuru.Dis) - video;
+                video = Konu.Ogeler.Count(o => o.Video), ses = Konu.Ogeler.Count(o => o.Ses), sehir = Konu.Ogeler.Count(o => o.Sehir),
+                dis = Konu.Ogeler.Count(o => o.Tur == OgeTuru.Dis) - video - ses - sehir;
+            if (sehir > 0) return $"{sehir} şehir";
             var l = new List<string> { Altlar.Count > 0 ? $"{Altlar.Count} alt konu" : "Alt konu yok" };
             if (yazi > 0) l.Add($"{yazi} yazı");
+            if (ses > 0) l.Add($"{ses} ses");
             if (video > 0) l.Add($"{video} video");
             if (dis > 0) l.Add($"{dis} bağlantı");
             return string.Join(", ", l);
@@ -54,12 +57,12 @@ public sealed class KonuDugumu : INotifyPropertyChanged
 }
 
 /// <summary>Listedeki satır. Ekran okuyucu önce başlığı, sonra türü ve konuyu söyler.</summary>
-public sealed record Satir(Oge Oge, string KonuAdi = "", int Konum = 0, string? Sorgu = null, YerImi? Imi = null, KendiListe? Liste = null)
+public sealed record Satir(Oge Oge, string KonuAdi = "", int Konum = 0, string? Sorgu = null, YerImi? Imi = null, KendiListe? Liste = null, ImsakiyeGunu? Gun = null)
 {
     public string Baslik => Oge.Baslik;
     public string Ek => string.Join(", ", new[]
     {
-        Oge.Tur switch { OgeTuru.Konu => "alt konu", OgeTuru.Dis => Oge.Video ? "video" : Oge.SiteIci ? "" : "tarayıcıda açılır", _ => "" }, KonuAdi
+        Oge.Tur switch { OgeTuru.Konu => "alt konu", OgeTuru.Dis => Oge.Video ? "video" : Oge.Ses ? "ses" : Oge.SiteIci || Oge.Sehir ? "" : "tarayıcıda açılır", _ => "" }, KonuAdi
     }.Where(s => s.Length > 0));
     public string Okunus => Ek.Length > 0 ? $"{Baslik}, {Ek}" : Baslik;
     public override string ToString() => Okunus;
