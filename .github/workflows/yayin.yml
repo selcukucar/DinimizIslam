@@ -1,0 +1,33 @@
+# "v0.9.5" gibi bir etiket gönderilince testleri çalıştırır, uygulamayı derler ve sürümü yayımlar.
+name: Yayın
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  yayin:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Etiketi denetle
+        shell: pwsh
+        run: |
+          $surum = ([xml](Get-Content src/Arayuz/DinimizIslam.Arayuz.csproj)).Project.PropertyGroup.Version
+          if ("v$surum" -ne $env:GITHUB_REF_NAME) { throw "Etiket $env:GITHUB_REF_NAME, projedeki sürüm $surum" }
+          if (-not (Test-Path "notlar/$env:GITHUB_REF_NAME.md")) { throw "Sürüm notu yok" }
+      - name: Testler
+        run: dotnet test src/Testler -c Release
+      - name: Derle
+        run: dotnet publish src/Arayuz -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o yayin
+      - name: Yayımla
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:GITHUB_REF_NAME yayin/DinimizIslam.exe --verify-tag --title "Dinimiz İslam $($env:GITHUB_REF_NAME.Substring(1))" --notes-file "notlar/$env:GITHUB_REF_NAME.md"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }

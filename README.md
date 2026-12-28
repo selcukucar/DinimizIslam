@@ -47,3 +47,5 @@ Testler: `dotnet test src/Testler`
 
 Uygulamayla gelen konu dizinini yenileme:
 `dotnet run --project src/Konsol -- dizin src/Cekirdek/Veri/dizin.json`
+
+Yeni sürüm: `src/Arayuz/DinimizIslam.Arayuz.csproj` içindeki sürümü artırın, `notlar/v<sürüm>.md` dosyasını yazın, sonra `v<sürüm>` etiketini gönderin. Gerisini GitHub yapar.
