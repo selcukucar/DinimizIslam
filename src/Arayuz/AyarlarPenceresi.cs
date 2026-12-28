@@ -105,7 +105,7 @@ public sealed class AyarlarPenceresi : Window
         AutomationProperties.SetName(sesBilgi, "İndirilen sesler");
         var sesleriSil = Dugme("İndirilen s_esleri sil…", () =>
         {
-            if (!Emin("Bu bilgisayara indirilmiş bütün sesler silinsin mi? Sesler siteden yeniden indirilebilir.")) return;
+            if (!Emin("Uygulamayla indirdiğiniz bütün ses dosyaları, seçtiğiniz klasörlerden de silinsin mi? Klasörlerdeki başka dosyalara dokunulmaz. Sesler siteden yeniden indirilebilir.")) return;
             Soyle(veri.SesleriSil());
             sesBilgi.Text = veri.SesBilgisi();
         });

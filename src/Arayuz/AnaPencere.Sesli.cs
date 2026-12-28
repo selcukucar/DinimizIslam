@@ -46,10 +46,10 @@ public partial class AnaPencere
     {
         if (_sesIndirme is not null) { _sesIndirme.Cancel(); return; }
         if (Liste.IsKeyboardFocusWithin && Liste.SelectedItem is Satir { Oge: { Ses: true } o } && SesKonusu(o) is { } k)
-            _ = SesIndir(k.Id, o.Baslik, [SesBaglantisi(o)]);
+            SesIndir(k.Id, $"{k.Baslik}, {o.Baslik}", [SesBaglantisi(o)]);
         else if (Agac.IsKeyboardFocusWithin && Agac.SelectedItem is KonuDugumu d && d.Konu.Ogeler.Any(x => x.Ses)) KonununSesleriniIndir(d.Konu);
         else if (_yazi is not { } yazi) Bildir("Önce sesini indirmek istediğiniz yazıyı ya da kitabı seçin.");
-        else if (yazi.Baglantilar.Where(b => b.Tur == BaglantiTuru.Ses).ToList() is { Count: > 0 } sesler) _ = SesIndir(yazi.Id, yazi.Baslik, sesler);
+        else if (yazi.Baglantilar.Where(b => b.Tur == BaglantiTuru.Ses).ToList() is { Count: > 0 } sesler) SesIndir(yazi.Id, yazi.Baslik, sesler);
         else Bildir(yazi.Sesler.Count > 0 ? "Bu yazıdaki videolar indirilemez, yalnızca internetle izlenir." : "Bu yazıda ses yok.");
     }
 
@@ -57,16 +57,43 @@ public partial class AnaPencere
     {
         var sesler = Sesleri(k);
         int eksik = sesler.Count(b => _sesler.Yerel(k.Id, b) is null);
-        if (eksik > 20 && MessageBox.Show(this, $"“{k.Baslik}” için {eksik} ses indirilecek. Uzun sürebilir ve diskte çok yer kaplayabilir. Başlansın mı?", "Dinimiz İslam",
+        if (_sesIndirme is null && eksik > 20 && MessageBox.Show(this, $"“{k.Baslik}” için {eksik} ses indirilecek. Uzun sürebilir ve diskte çok yer kaplayabilir. Başlansın mı?", "Dinimiz İslam",
             MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
-        _ = SesIndir(k.Id, k.Baslik, sesler);
+        SesIndir(k.Id, k.Baslik, sesler);
     }
 
-    private async Task SesIndir(int id, string ad, List<Baglanti> sesler)
+    /// <summary>Yeri sorar, sonra indirir. Tek ses seçilen dosyaya, birden çok ses seçilen yerde açılan kendi klasörüne iner.</summary>
+    private void SesIndir(int id, string ad, List<Baglanti> sesler)
     {
         if (_sesIndirme is not null) return;
-        int eksik = sesler.Count(b => _sesler.Yerel(id, b) is null);
-        if (eksik == 0) { Bildir("Zaten indirilmiş."); return; }
+        var ilk = Directory.Exists(_kullanici.IndirmeKlasoru) ? _kullanici.IndirmeKlasoru : Environment.GetFolderPath(Environment.SpecialFolder.MyMusic);
+        string hedef, secilen;
+        if (sesler.Count == 1)
+        {
+            var d = new Microsoft.Win32.SaveFileDialog { Title = "Ses nereye indirilsin?", InitialDirectory = ilk, FileName = SesDeposu.DosyaAdi(ad) + ".mp3", Filter = "MP3 ses dosyası (*.mp3)|*.mp3", DefaultExt = ".mp3" };
+            if (d.ShowDialog(this) != true) { Bildir("İndirmekten vazgeçildi."); return; }
+            (hedef, secilen) = (d.FileName, Path.GetDirectoryName(d.FileName)!);
+        }
+        else
+        {
+            var klasorAdi = SesDeposu.DosyaAdi(ad);
+            var d = new Microsoft.Win32.OpenFolderDialog { Title = $"Nereye indirilsin? Seçtiğiniz yerde “{klasorAdi}” klasörü açılır.", InitialDirectory = ilk };
+            if (d.ShowDialog(this) != true) { Bildir("İndirmekten vazgeçildi."); return; }
+            secilen = d.FolderName;
+            // Yarım kalan kitap için doğrudan kendi klasörü seçildiyse içine bir klasör daha açılmaz.
+            hedef = string.Equals(Path.GetFileName(secilen), klasorAdi, StringComparison.OrdinalIgnoreCase) ? secilen : Path.Combine(secilen, klasorAdi);
+            if (hedef == secilen) secilen = Path.GetDirectoryName(secilen) ?? secilen;
+        }
+        _kullanici.IndirmeKlasoru = secilen;
+        _kullanici.Kaydet(_kullaniciDosyasi);
+        _ = SesIndir(id, ad, sesler, hedef);
+    }
+
+    private async Task SesIndir(int id, string ad, List<Baglanti> sesler, string hedef)
+    {
+        bool tek = sesler.Count == 1;
+        int eksik = tek ? 1 : sesler.Count(b => !_sesler.Var(id, b, hedef));
+        if (eksik == 0) { Bildir("Hepsi bu klasöre zaten indirilmiş."); return; }
         var iptal = _sesIndirme = new CancellationTokenSource();
         Bildir($"{eksik} ses indiriliyor.{Ipucu("Durdurmak", Komutlar.SesIndir)}");
         var son = Durum.Text;
@@ -77,19 +104,27 @@ public partial class AnaPencere
                 // Bu sırada başka bir bildirim yazıldıysa üstüne yazılmaz.
                 if (_sesIndirme == iptal && i.Yuzde % 10 == 0 && Durum.Text == son) Durum.Text = son = $"Ses indiriliyor: {i.Sira} / {sesler.Count}, yüzde {i.Yuzde}";
             });
-            int atlanan = await _sesler.Indir(id, sesler, ilerleme, iptal.Token);
+            int atlanan = 0;
+            if (tek) await _sesler.Indir(id, sesler[0], hedef, ilerleme, iptal.Token);
+            else atlanan = await _sesler.Indir(id, sesler, hedef, ilerleme, iptal.Token);
             _sesIndirme = null;
             Bildir(atlanan == eksik ? "Ses indirilemedi. Dosya sitede yok."
-                : $"Sesler indirildi: {ad}. Artık internetsiz de çalar.{(atlanan > 0 ? $" {atlanan} ses sitede bulunamadı." : "")}");
+                : $"İndirildi: {ad}. Yeri: {(tek ? Path.GetDirectoryName(hedef) : hedef)}. Uygulamada internetsiz de çalar.{(atlanan > 0 ? $" {atlanan} ses sitede bulunamadı." : "")}");
         }
         catch (OperationCanceledException) when (iptal.IsCancellationRequested)
         {
             if (!_kapanis.IsCancellationRequested) Bildir("Ses indirme durduruldu. İnen bölümler duruyor.");
         }
-        catch (Exception h) when (h is IOException or UnauthorizedAccessException) { Bildir("Ses diske kaydedilemedi. Boş yer kalmamış olabilir."); }
+        catch (SayfaYokException) { Bildir("Ses indirilemedi. Dosya sitede yok."); }
+        catch (UnauthorizedAccessException) { Bildir("Bu klasöre yazma izni yok. Başka bir yer seçin."); }
+        catch (IOException) { Bildir("Ses kaydedilemedi. Boş yer kalmamış, sürücü çıkarılmış ya da dosya başka bir programda açık olabilir."); }
         catch (Exception h) { Bildir("Ses indirilemedi. " + HataMetni(h)); }
         finally { _sesIndirme = null; }
     }
+
+    /// <summary>Dosya Gezgini'ni ses dosyası seçili olarak açar.</summary>
+    private void KlasoruAc(string dosya) =>
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"/select,\"{dosya}\""))?.Dispose();
 
     private void IndirilenleriGoster(object s, RoutedEventArgs e)
     {

@@ -62,8 +62,12 @@ public partial class AnaPencere
         Ekle(m, o.Tur == OgeTuru.Konu ? "Konuya _git" : o.Video || o.Ses ? "_Oynat" : "_Aç", SeciliyiAc, "Enter");
         if (Sesli(o)) Ekle(m, "_Buradan başlayarak sesleri art arda çal", ListeyiCal, Komutlar.Tusu(Komutlar.ArtArda));
         if (_sesIndirme is not null && (o.Ses || o.Tur == OgeTuru.Konu)) Ekle(m, "Ses indirmeyi dur_dur", () => _sesIndirme?.Cancel(), Komutlar.Tusu(Komutlar.SesIndir));
-        else if (o.Ses && SesKonusu(o) is { } sk && _sesler.Yerel(sk.Id, SesBaglantisi(o)) is null)
-            Ekle(m, "Bu sesi _indir", () => _ = SesIndir(sk.Id, o.Baslik, [SesBaglantisi(o)]), Komutlar.Tusu(Komutlar.SesIndir));
+        else if (o.Ses && SesKonusu(o) is { } sk)
+        {
+            Ekle(m, "Bu sesi _indir…", () => SesIndir(sk.Id, $"{sk.Baslik}, {o.Baslik}", [SesBaglantisi(o)]), Komutlar.Tusu(Komutlar.SesIndir));
+            if (_sesler.Yerel(sk.Id, SesBaglantisi(o)) is { } yerel) Ekle(m, "Bulunduğu _klasörü aç", () => KlasoruAc(yerel));
+        }
+        if (_listeTuru == ListeTuru.Indirilen && _sesler.SonDosya(o.Id) is { } inen) Ekle(m, "Bulunduğu _klasörü aç", () => KlasoruAc(inen));
         if (o.Tur == OgeTuru.Yazi)
         {
             bool sik = _kullanici.SikMi(o.Id);

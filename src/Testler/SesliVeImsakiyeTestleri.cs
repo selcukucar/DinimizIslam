@@ -153,7 +153,7 @@ public class ImsakiyeTestleri : IDisposable
             return new(HttpStatusCode.OK) { Content = c };
         })), _klasor);
         List<Baglanti> l = [new(BaglantiTuru.Ses, "A", "https://dinimizislam.com/a.mp3"), new(BaglantiTuru.Ses, "B", "https://dinimizislam.com/b.mp3")];
-        Assert.Equal(1, await d.Indir(-109, l, null, default));
+        Assert.Equal(1, await d.Indir(-109, l, Path.Combine(_klasor, "K"), null, default));
         Assert.Null(d.Yerel(-109, l[0]));
         Assert.NotNull(d.Yerel(-109, l[1]));
         Assert.Equal([-109], d.Yazilar());

@@ -83,7 +83,7 @@ public static partial class Kilavuz
             Sesli dini konular, soru ve cevaplar bölümünde iman, namaz, oruç, zekât, aile gibi konulara ayrılmış 3.700’den çok ses vardır.
             Ayrıca Sevgili Peygamberim, Evliyalar, Eshab-ı Kiram, Tarih ve Çocuk serileri, ilahiler ve sesli şiirler bulunur.
             Bir bölümü adıyla bulmak için {Ara} ile arayın; sonuçlarda “ses” diye okunur.
-            Kitabı internetsiz dinlemek için konular ağacında kitabın üzerindeyken {SesIndir} ya da sağ tık menüsünü kullanın. Büyük kitapların inmesi uzun sürer.
+            Kitabı internetsiz dinlemek için konular ağacında kitabın üzerindeyken {SesIndir} ya da sağ tık menüsünü kullanın. Nereye ineceğini siz seçersiniz. Büyük kitapların inmesi uzun sürer.
             """),
         ("İmsakiye", """
             {Imsakiye} imsakiyeyi açar. İlk seferde şehir listesi gelir; şehrin ilk harfine basarak ilerleyip Enter'a basın. Sonraki açılışlarda doğrudan son seçtiğiniz şehir gelir.
@@ -103,9 +103,14 @@ public static partial class Kilavuz
             Oynatma tuşları seslerinkiyle aynıdır: boşluk ya da {Oynat} duraklatır ve sürdürür, {SesDurdur} kapatır.
             """),
         ("Sesleri indirme", """
-            {SesIndir} açık yazının bütün seslerini bilgisayarınıza indirir. Ses listesindeyken seçili sesi, ağaçta kitabın üzerindeyken bütün kitabı indirir. İndirme sürerken yeniden basarsanız durur; inen bölümler kalır.
-            İndirilen sesler internetsiz çalar. Çalmak için aynı tuşu kullanırsınız: {Oynat}.
-            {IndirilenSesler} sesi indirilmiş yazıları ve kitapları listeler. Bu listede Delete, seçilenin seslerini bilgisayardan siler; önce onayınız sorulur.
+            {SesIndir} açık yazının bütün seslerini indirir. Ses listesindeyken seçili sesi, ağaçta kitabın üzerindeyken bütün kitabı indirir. İndirme sürerken yeniden basarsanız durur; inen bölümler kalır.
+            İndirmeden önce yer sorulur. Tek ses için Windows'un kaydetme penceresi açılır; isterseniz dosyanın adını da değiştirirsiniz. Birden çok ses için klasör seçersiniz; seçtiğiniz yerde kitabın ya da yazının adıyla bir klasör açılır. Pencere sonraki seferde en son seçtiğiniz yerden başlar. Klasör penceresinde açık olan yeri seçmek için Tab ile “Klasör Seç” düğmesine gelip Enter'a basın.
+            Dosyalar sıralı ve anlaşılır adlarla MP3 olarak iner. USB belleğe ya da telefona da indirebilir veya kopyalayabilirsiniz.
+            Yarım kalan kitabı sürdürmek için aynı yeri seçin; inmiş bölümler atlanır.
+            Başka bir yere yeniden indirirseniz inmiş sesler internetten değil bilgisayarınızdan kopyalanır.
+            Dosyayı taşır ya da adını değiştirirseniz uygulama onu bulamaz ve sesi yine internetten çalar.
+            İndirilen sesler uygulamada internetsiz çalar. Çalmak için aynı tuşu kullanırsınız: {Oynat}.
+            {IndirilenSesler} sesi indirilmiş yazıları ve kitapları listeler. Bu listede Delete, seçilenin ses dosyalarını indirdiğiniz klasörden siler; önce onayınız sorulur. Sağ tık menüsündeki “Bulunduğu klasörü aç” dosyaları gösterir.
             YouTube ve Vimeo videoları indirilemez.
             """),
         ("Yer imleri ve notlar", """

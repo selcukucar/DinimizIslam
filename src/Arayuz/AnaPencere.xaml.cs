@@ -429,9 +429,9 @@ public partial class AnaPencere : Window, IVeriIslemleri
         else if (_listeTuru == ListeTuru.Indirilen)
         {
             if (_ses.Yuklu && _ses.YaziId == r.Oge.Id) { Bildir("Bu sesler açık. Silmek için önce sesi durdurun."); return; }
-            if (MessageBox.Show(this, $"“{r.Baslik}” için indirilmiş sesler silinsin mi? Yeniden indirilebilir.", "Dinimiz İslam",
+            if (MessageBox.Show(this, $"“{r.Baslik}” için indirilmiş ses dosyaları, indirdiğiniz klasörden de silinsin mi? Yeniden indirilebilir.", "Dinimiz İslam",
                 MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) { ListeyeOdaklan(); return; }
-            if (_sesler.Sil(r.Oge.Id).Kalan > 0) { Bildir("Seslerin bir kısmı kullanımda, silinemedi."); ListeyeOdaklan(); return; }
+            if (_sesler.Sil(r.Oge.Id).Kalan > 0) { Bildir("Seslerin bir kısmı silinemedi. Kullanımda olabilir ya da bulundukları sürücü takılı değildir."); ListeyeOdaklan(); return; }
         }
         else return;
         _kullanici.Kaydet(_kullaniciDosyasi);
@@ -1151,7 +1151,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
         if (_sesIndirme is not null) return "Ses indirilirken silinemez. Önce indirmenin bitmesini bekleyin ya da durdurun.";
         var (silinen, kalan) = _sesler.Sil();
         if (_listeTuru == ListeTuru.Indirilen && Agac.SelectedItem is KonuDugumu d) KonuyuListele(d);
-        return $"{silinen} ses silindi." + (kalan > 0 ? $" {kalan} ses çalındığı için silinemedi." : "");
+        return $"{silinen} ses silindi." + (kalan > 0 ? $" {kalan} ses silinemedi; çalıyor olabilir ya da bulunduğu sürücü takılı değildir." : "");
     }
 
     string IVeriIslemleri.GecmisiTemizle()

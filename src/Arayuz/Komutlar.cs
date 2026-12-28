@@ -60,7 +60,7 @@ public static class Komutlar
         SesBasa = Yap("Sesi _baştan başlat", "Ctrl+Shift+F8"),
         ArtArda = Yap("Sesleri ar_t arda çal", "Ctrl+Shift+A"),
         Uyku = Yap("_Uyku zamanlayıcısı…", "Ctrl+U"),
-        SesIndir = Yap("Yazının ses_lerini indir", "Ctrl+S"),
+        SesIndir = Yap("Ses_leri indir…", "Ctrl+S"),
         SesKis = Yap("Sesi _kıs", "Ctrl+F7"),
         SesAc = Yap("Sesi _aç", "Ctrl+F9"),
         OkTuslari = Yap("Ok tuşları _çalan sesi yönetsin ya da gezinsin", "Ctrl+Shift+O"),

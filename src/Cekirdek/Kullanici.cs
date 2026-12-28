@@ -53,6 +53,8 @@ public sealed class Kullanici
     public bool OkTuslariSes { get; set; } = true;
     /// <summary>Son açılan imsakiyenin şehri; seçilmediyse sıfır.</summary>
     public int ImsakiyeSehri { get; set; }
+    /// <summary>Seslerin en son indirildiği yer; sonraki indirmede pencere buradan açılır.</summary>
+    public string? IndirmeKlasoru { get; set; }
     public bool YeniYaziDenetimi { get; set; } = true;
     public bool SurumDenetimi { get; set; } = true;
     public bool GununYazisiHaberi { get; set; }

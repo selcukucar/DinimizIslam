@@ -419,6 +419,61 @@ public class SesTestleri : IDisposable
 
     private static Baglanti Ses(string ad) => new(BaglantiTuru.Ses, ad, $"https://dinimizislam.com/{ad}.mp3");
 
+    private string Kitap => Path.Combine(_klasor, "secilen", "Kitap");
+
+    [Fact]
+    public async Task Ses_secilen_yere_iner_ve_uygulama_yerini_hatirlar()
+    {
+        var s = new Sunucu(_ => Dosya([1, 2, 3]));
+        var depo = Path.Combine(_klasor, "depo");
+        Directory.CreateDirectory(Kitap);
+        File.WriteAllText(Path.Combine(Kitap, "01 a.mp3"), "kullanıcının dosyası");
+        var d = new SesDeposu(new SiteIstemcisi(s), depo);
+        await d.Indir(7, [Ses("a"), Ses("b")], Kitap, null, default);
+        Assert.Equal(["01 a (2).mp3", "01 a.mp3", "02 b.mp3"], Directory.GetFiles(Kitap).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+
+        d = new SesDeposu(new SiteIstemcisi(s), depo);
+        Assert.Equal(Path.Combine(Kitap, "02 b.mp3"), d.Yerel(7, Ses("b")));
+        // Başka yere indirmek internet istemez, ikisi de durur.
+        var tek = Path.Combine(_klasor, "secilen", "benim adım.mp3");
+        await d.Indir(7, Ses("b"), tek, null, default);
+        Assert.Equal((2, tek), (s.Istekler.Count, d.Yerel(7, Ses("b"))));
+        // Taşınan dosya yok sayılır, öteki kopya çalar.
+        File.Move(tek, tek + ".bak");
+        Assert.Equal(Path.Combine(Kitap, "02 b.mp3"), d.Yerel(7, Ses("b")));
+
+        Assert.Equal((2, 0), d.Sil());
+        Assert.Equal(["01 a.mp3"], Directory.GetFiles(Kitap).Select(Path.GetFileName));
+        Assert.Empty(new SesDeposu(new SiteIstemcisi(s), depo).Yazilar());
+    }
+
+    [Fact]
+    public async Task Eski_surumun_indirdigi_ses_calar_ve_secilen_yere_tasinir()
+    {
+        var s = new Sunucu(_ => Dosya([9]));
+        var eski = Path.Combine(_klasor, "7", Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(Ses("a").Adres)))[..24] + ".mp3");
+        Directory.CreateDirectory(Path.GetDirectoryName(eski)!);
+        File.WriteAllBytes(eski, [1, 2]);
+        var d = new SesDeposu(new SiteIstemcisi(s), _klasor);
+        Assert.Equal(eski, d.Yerel(7, Ses("a")));
+        Assert.Equal([7], d.Yazilar());
+        await d.Indir(7, [Ses("a"), Ses("b")], Kitap, null, default);
+        Assert.Equal([1, 2], File.ReadAllBytes(Path.Combine(Kitap, "01 a.mp3")));
+        Assert.False(Directory.Exists(Path.GetDirectoryName(eski)));
+        Assert.Single(s.Istekler);
+        Assert.Equal((2, 0), d.Sil(7));
+        Assert.False(Directory.Exists(Kitap));
+    }
+
+    [Theory]
+    [InlineData("3. Önsöz", 3, 182, "003 Önsöz.mp3")]
+    [InlineData("10. Bölüm", 3, 12, "03 10. Bölüm.mp3")]
+    [InlineData("Namaz nedir? \"Farz\" mı / sünnet mi...", 1, 1, "Namaz nedir 'Farz' mı sünnet mi.mp3")]
+    [InlineData("con", 1, 1, "_con.mp3")]
+    [InlineData("???", 1, 1, "Ses.mp3")]
+    public void Bolum_adi_gecerli_dosya_adi_olur(string baslik, int sira, int toplam, string beklenen) =>
+        Assert.Equal(beklenen, SesDeposu.BolumDosyasi(baslik, sira, toplam));
+
     private static HttpResponseMessage Dosya(byte[] b, string tur = "audio/mpeg", long? boy = null)
     {
         var icerik = new StreamContent(new MemoryStream(b));
@@ -432,8 +487,8 @@ public class SesTestleri : IDisposable
     {
         var s = new Sunucu(_ => Dosya([1, 2, 3]));
         var d = new SesDeposu(new SiteIstemcisi(s), _klasor);
-        await d.Indir(7, [Ses("a"), Ses("b")], null, default);
-        await d.Indir(7, [Ses("a"), Ses("b")], null, default);
+        await d.Indir(7, [Ses("a"), Ses("b")], Kitap, null, default);
+        await d.Indir(7, [Ses("a"), Ses("b")], Kitap, null, default);
         Assert.Equal(2, s.Istekler.Count);
         Assert.Equal([1, 2, 3], File.ReadAllBytes(d.Yerel(7, Ses("a"))!));
         Assert.Null(d.Yerel(8, Ses("a")));
@@ -449,7 +504,7 @@ public class SesTestleri : IDisposable
     public async Task Eksik_ya_da_ses_olmayan_dosya_saklanmaz(string tur, long? boy)
     {
         var d = new SesDeposu(new SiteIstemcisi(new Sunucu(_ => Dosya([1, 2, 3], tur, boy))), _klasor);
-        await Assert.ThrowsAnyAsync<Exception>(() => d.Indir(7, [Ses("a")], null, default));
+        await Assert.ThrowsAnyAsync<Exception>(() => d.Indir(7, [Ses("a")], Kitap, null, default));
         Assert.Empty(d.Yazilar());
         if (Directory.Exists(_klasor)) Assert.Empty(Directory.GetFiles(_klasor, "*", SearchOption.AllDirectories));
     }
