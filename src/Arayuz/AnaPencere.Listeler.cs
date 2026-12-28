@@ -60,8 +60,7 @@ public partial class AnaPencere
 
     private void ListeSil(KendiListe l)
     {
-        if (l.Yazilar.Count == 0 || MessageBox.Show(this, $"“{l.Ad}” listesi silinsin mi? İçindeki {l.Yazilar.Count} yazı yalnızca bu listeden çıkar.", "Dinimiz İslam",
-            MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes)
+        if (l.Yazilar.Count == 0 || Soru.Sor(this, $"“{l.Ad}” listesi silinsin mi? İçindeki {l.Yazilar.Count} yazı yalnızca bu listeden çıkar."))
         {
             int sira = _kullanici.Listeler.IndexOf(l);
             _kullanici.Listeler.Remove(l);

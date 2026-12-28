@@ -57,8 +57,7 @@ public partial class AnaPencere
     {
         var sesler = Sesleri(k);
         int eksik = sesler.Count(b => _sesler.Yerel(k.Id, b) is null);
-        if (_sesIndirme is null && eksik > 20 && MessageBox.Show(this, $"“{k.Baslik}” için {eksik} ses indirilecek. Uzun sürebilir ve diskte çok yer kaplayabilir. Başlansın mı?", "Dinimiz İslam",
-            MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        if (_sesIndirme is null && eksik > 20 && !Soru.Sor(this, $"“{k.Baslik}” için {eksik} ses indirilecek. Uzun sürebilir ve diskte çok yer kaplayabilir. Başlansın mı?", varsayilanEvet: true)) return;
         SesIndir(k.Id, k.Baslik, sesler);
     }
 

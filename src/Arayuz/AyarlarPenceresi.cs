@@ -214,7 +214,7 @@ public sealed class AyarlarPenceresi : Window
     private void Soyle(string metin) { _durum.Text = metin; Haber.Soyle(_durum, metin); }
 
     private bool Emin(string soru) =>
-        MessageBox.Show(this, soru, "Ayarlar", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
+        Soru.Sor(this, soru);
 
     private static int EnYakin(double[] dizi, double deger) => Array.IndexOf(dizi, dizi.MinBy(x => Math.Abs(x - deger)));
 

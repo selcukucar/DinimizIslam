@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
+using DinimizIslam.Cekirdek;
 
 namespace DinimizIslam.Arayuz;
 
@@ -36,35 +37,96 @@ public partial class App : Application
             "Dinimiz İslam", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
-    protected override void OnExit(ExitEventArgs e) { _tek?.Dispose(); base.OnExit(e); }
-
-    private static void Kaldir()
+    protected override void OnExit(ExitEventArgs e)
     {
-        if (MessageBox.Show("Dinimiz İslam bu bilgisayardan kaldırılsın mı? Ayarlarınız, yer imleriniz ve indirdikleriniz silinmez.", "Dinimiz İslam",
-            MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
-        try
-        {
-            Kurulum.Varsayilan.Kaldir();
-            MessageBox.Show("Dinimiz İslam kaldırıldı.", "Dinimiz İslam");
-        }
-        catch (Exception h) when (h is System.IO.IOException or UnauthorizedAccessException)
-        { MessageBox.Show("Kaldırılamadı. Uygulama açıksa kapatıp yeniden deneyin.", "Dinimiz İslam"); }
+        _tek?.Dispose();
+        if (KapanincaAc is { } d) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(d) { UseShellExecute = false, WorkingDirectory = System.IO.Path.GetDirectoryName(d) })?.Dispose();
+        base.OnExit(e);
     }
 
-    protected override void OnStartup(StartupEventArgs e)
+    /// <summary>Kurulan uygulama; bu pencere kapanınca başlatılır.</summary>
+    public string? KapanincaAc { get; set; }
+
+    // ---- Kaldırma ----
+
+    /// <summary>
+    /// Çalışan dosya kendini silemez. Kurulu dosya, kendini geçici klasöre kopyalayıp işi ona bırakır; soru ve sonuç oradan gösterilir.
+    /// </summary>
+    private static async Task Kaldir()
+    {
+        var k = Kurulum.Varsayilan;
+        if (k.KuruludanCalisiyor)
+        {
+            var yer = System.IO.Directory.CreateTempSubdirectory("DinimizIslam-kaldir-").FullName;
+            var kopya = System.IO.Path.Combine(yer, Kurulum.DosyaAdi);
+            System.IO.File.Copy(Environment.ProcessPath!, kopya);
+            using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(kopya, "--kaldir") { UseShellExecute = false, WorkingDirectory = yer });
+            if (p is not null) TekPencere.OneGecebilir(p.Id);
+            return;
+        }
+        try
+        {
+            if (k.Klasor is null) { Soru.Bildir(null, "Dinimiz İslam bu bilgisayarda kurulu değil."); return; }
+            if (!Soru.Sor(null, "Dinimiz İslam bu bilgisayardan kaldırılsın mı? Ayarlarınız, yer imleriniz ve indirdikleriniz silinmez.", "_Kaldır", "_Vazgeç")) return;
+            // Kurulu dosyayı başlatan süreç kapanmış olmalı; hâlâ açık olan, uygulamanın kendisidir.
+            while (k.KuruluAcik())
+                if (!Soru.Sor(null, "Dinimiz İslam şu anda açık. Kapatın, sonra Yeniden dene düğmesine basın.", "_Yeniden dene", "_Vazgeç", true)) return;
+            var s = KurulumSonucu.Tamam;
+            if (k.KuruluMu(true)) s = k.KaldirmakIcinIzinGerek ? await Kurulum.IzinleYap("--kaldir-yap") : k.Kaldir(true);
+            if (s == KurulumSonucu.Tamam && k.KuruluMu(false)) s = k.Kaldir(false);
+            Soru.Bildir(null, s switch
+            {
+                KurulumSonucu.Tamam => "Dinimiz İslam kaldırıldı.",
+                KurulumSonucu.Vazgecildi => "Yönetici izni verilmedi. Dinimiz İslam kaldırılmadı.",
+                KurulumSonucu.Acik or KurulumSonucu.IzinYok => "Kaldırılamadı. Uygulama açık olabilir; kapatıp yeniden deneyin.",
+                _ => "Kaldırılamadı. Bilgisayarı yeniden başlatıp yeniden deneyin."
+            });
+        }
+        finally { GeciciKopyayiSil(); }
+    }
+
+    private static void GeciciKopyayiSil()
+    {
+        var yer = System.IO.Path.GetDirectoryName(Environment.ProcessPath)!;
+        if (!System.IO.Path.GetFileName(yer).StartsWith("DinimizIslam-kaldir-", StringComparison.Ordinal)) return;
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(System.IO.Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+            $"/d /c \"ping -n 4 127.0.0.1 >nul & del /q \"{Environment.ProcessPath}\" & rd \"{yer}\"\"")
+        { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = System.IO.Path.GetTempPath() })?.Dispose();
+    }
+
+    /// <summary>Kurulum ve kaldırma için verilen komutlar; ana pencere açılmaz.</summary>
+    private async Task<int> Komut(string[] a)
+    {
+        var k = Kurulum.Varsayilan;
+        switch (a[0])
+        {
+            case "--kur-yap" when a.Length == 4:
+                return (int)k.Kur(Environment.ProcessPath!, Guncelleme.Yaz(typeof(App).Assembly.GetName().Version!), a[1], a[2] == "1", a[3] == "1", true);
+            case "--kaldir-yap": return (int)k.Kaldir(true);
+            default: await Kaldir(); return 0;
+        }
+    }
+
+    protected override async void OnStartup(StartupEventArgs e)
     {
         var tr = CultureInfo.GetCultureInfo("tr-TR");
         CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = tr;
         CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.CurrentUICulture = tr;
         // Bazı bilgisayarlarda ekran kartıyla çizimde pencere boş kalıyor; metin için yazılımla çizim yeterli.
         RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
-        if (e.Args.Contains("--kaldir")) { StartupUri = null; Kaldir(); Shutdown(); return; }
+        DispatcherUnhandledException += Beklenmeyen;
+        if (e.Args is ["--kaldir" or "--kaldir-yap" or "--kur-yap", ..])
+        {
+            ShutdownMode = ShutdownMode.OnExplicitShutdown; // Arka arkaya pencereler açılır; ilki kapanınca bitmesin.
+            Shutdown(await Komut(e.Args));
+            return;
+        }
         _tek = new TekPencere(VeriKlasoru);
         if (!_tek.Ilk)
         {
-            StartupUri = null;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
             if (TekPencere.BaskaKopyaAcik())
-                MessageBox.Show("Dinimiz İslam'ın başka bir kopyası zaten açık. Bunu kullanmak için önce açık olanı kapatın.", "Dinimiz İslam", MessageBoxButton.OK, MessageBoxImage.Information);
+                Soru.Bildir(null, "Dinimiz İslam'ın başka bir kopyası zaten açık. Bunu kullanmak için önce açık olanı kapatın.");
             else _tek.OtekiniCagir();
             Shutdown();
             return;
@@ -75,7 +137,6 @@ public partial class App : Application
             if (p.WindowState == WindowState.Minimized) p.WindowState = WindowState.Normal;
             p.Activate();
         }));
-        DispatcherUnhandledException += Beklenmeyen;
         // Klavyeyle açılan sağ tık menüsünde WPF ya hiçbir satırı ya da fare işaretçisinin altındakini seçiyor; ilk satır seçilir.
         EventManager.RegisterClassHandler(typeof(System.Windows.Controls.ContextMenu), System.Windows.Controls.ContextMenu.OpenedEvent,
             new RoutedEventHandler((o, _) =>
@@ -105,6 +166,7 @@ public partial class App : Application
                 if (o is System.Windows.Controls.ListBoxItem { IsSelected: false } satir and not System.Windows.Controls.ComboBoxItem) satir.IsSelected = true;
             }));
         base.OnStartup(e);
+        new AnaPencere().Show();
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool GetCursorPos(out Nokta yer);

@@ -9,7 +9,7 @@ Bu, resmî bir uygulama değildir. dinimizislam.com ya da TGRT FM tarafından ha
 ## İndirme
 
 1. [Son sürümün sayfasını](https://github.com/selcukucar/DinimizIslam/releases/latest) açın ve `DinimizIslam.exe` dosyasını indirin.
-2. Dosyayı açın. Uygulama kurulmadan çalışır; isterseniz Dosya menüsünden "Bu bilgisayara kur"u seçin.
+2. Dosyayı açın. Uygulama kurulmadan çalışır; isterseniz Dosya menüsünden "Bu bilgisayara kur"u seçin. Klasörü ve kısayolları siz seçersiniz; varsayılan yer `C:\Program Files\Dinimiz İslam` klasörüdür.
 
 Uygulama dijital olarak imzalı olmadığından Windows ilk açılışta "Windows bilgisayarınızı korudu" uyarısı gösterebilir. Dosyayı bu sayfadan indirdiyseniz "Ek bilgi"yi, sonra "Yine de çalıştır"ı seçin.
 

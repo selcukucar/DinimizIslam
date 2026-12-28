@@ -1,4 +1,4 @@
 <Application x:Class="DinimizIslam.Arayuz.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             ThemeMode="System" StartupUri="AnaPencere.xaml" />
+             ThemeMode="System" />

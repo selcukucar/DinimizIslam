@@ -167,9 +167,10 @@ public static partial class Kilavuz
             İndirilmiş yazılar ve sesler yedeğe girmez; yeniden indirilebilir.
             """),
         ("Bilgisayara kurma ve kaldırma", """
-            Uygulama kurulmadan da çalışır. Kurmak isterseniz Dosya menüsünden “Bu bilgisayara kur”u seçin. Başlat menüsüne ve masaüstüne kısayol eklenir.
+            Uygulama kurulmadan da çalışır. Kurmak isterseniz Dosya menüsünden “Bu bilgisayara kur”u seçin. Açılan pencerede Tab ile gezerek şunları seçersiniz: kurulacak klasör, masaüstü kısayolu, Başlat menüsü kısayolu ve kurulum bitince uygulamanın açılması.
+            Klasör önce C:\Program Files içindedir. Değiştirmek için adresi yazın ya da Gözat'ı kullanın. Program Files için Windows yönetici izni sorar ve uygulama bilgisayardaki bütün kullanıcılara kurulur. Belgeler gibi kendi klasörlerinizde izin sorulmaz; yalnız size kurulur.
             Yeni bir sürüm aldığınızda önce açık uygulamayı kapatın, yeni dosyayı açın ve yine “Bu bilgisayara kur”u seçin. Ayarlarınız ve yer imleriniz değişmez.
-            Kaldırmak için Windows Ayarları'nda Uygulamalar, Yüklü uygulamalar bölümünden Dinimiz İslam'ı seçin. Ayarlarınız ve indirdikleriniz silinmez.
+            Kaldırmak için Windows Ayarları'nda Uygulamalar, Yüklü uygulamalar bölümünden Dinimiz İslam'ı bulup Kaldır'ı seçin; uygulamanın kendi onay penceresi açılır. Ayarlarınız ve indirdikleriniz silinmez.
             """),
         ("Güncellemeler", """
             Uygulama açılırken yeni bir sürüm çıkıp çıkmadığına bakar ve çıktıysa haber verir. İstemezseniz Ayarlar'daki Genel sekmesinden kapatabilirsiniz.

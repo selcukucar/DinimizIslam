@@ -30,6 +30,9 @@ public sealed class TekPencere : IDisposable
     public void Dinle(Action cagrilinca) =>
         _bekleyen = ThreadPool.RegisterWaitForSingleObject(_cagri, (_, _) => cagrilinca(), null, Timeout.Infinite, false);
 
+    /// <summary>Verilen süreç kendi penceresini öne getirebilsin.</summary>
+    public static void OneGecebilir(int surec) => AllowSetForegroundWindow(surec);
+
     public void OtekiniCagir()
     {
         AllowSetForegroundWindow(-1);

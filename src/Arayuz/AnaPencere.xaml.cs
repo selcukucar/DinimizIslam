@@ -429,8 +429,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
         else if (_listeTuru == ListeTuru.Indirilen)
         {
             if (_ses.Yuklu && _ses.YaziId == r.Oge.Id) { Bildir("Bu sesler açık. Silmek için önce sesi durdurun."); return; }
-            if (MessageBox.Show(this, $"“{r.Baslik}” için indirilmiş ses dosyaları, indirdiğiniz klasörden de silinsin mi? Yeniden indirilebilir.", "Dinimiz İslam",
-                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) { ListeyeOdaklan(); return; }
+            if (!Soru.Sor(this, $"“{r.Baslik}” için indirilmiş ses dosyaları, indirdiğiniz klasörden de silinsin mi? Yeniden indirilebilir.")) { ListeyeOdaklan(); return; }
             if (_sesler.Sil(r.Oge.Id).Kalan > 0) { Bildir("Seslerin bir kısmı silinemedi. Kullanımda olabilir ya da bulundukları sürücü takılı değildir."); ListeyeOdaklan(); return; }
         }
         else return;
@@ -652,8 +651,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
         {
             if (await YeniSurum() is not { } y) { Bildir($"Yeni sürüm yok. Kullandığınız sürüm: {Surum}."); return; }
             Durum.Text = $"Yeni sürüm: {Guncelleme.Yaz(y)}";
-            if (MessageBox.Show(this, $"{Guncelleme.Yaz(y)} sürümü çıktı. Kullandığınız sürüm: {Surum}. İndirme sayfası tarayıcınızda açılsın mı?", "Dinimiz İslam",
-                MessageBoxButton.OKCancel, MessageBoxImage.Information) == MessageBoxResult.OK) Tarayici(Guncelleme.IndirmeSayfasi);
+            if (Soru.Sor(this, $"{Guncelleme.Yaz(y)} sürümü çıktı. Kullandığınız sürüm: {Surum}. İndirme sayfası tarayıcınızda açılsın mı?", varsayilanEvet: true)) Tarayici(Guncelleme.IndirmeSayfasi);
         }
         catch (Exception h) when (h is HttpRequestException or OperationCanceledException)
         { if (!_kapanis.IsCancellationRequested) Bildir("Güncellemelere bakılamadı. İnternet bağlantınızı denetleyin."); }
@@ -686,16 +684,13 @@ public partial class AnaPencere : Window, IVeriIslemleri
 
     private void KurTiklandi(object s, RoutedEventArgs e)
     {
-        var k = Kurulum.Varsayilan;
-        if (MessageBox.Show(this, (k.KuruluMu ? "Kurulu sürümün yerine bu sürüm konsun mu?" : "Uygulama bu bilgisayara kurulsun mu? Başlat menüsüne ve masaüstüne kısayol eklenir.")
-            + " Ayarlarınız ve yer imleriniz değişmez.", "Dinimiz İslam", MessageBoxButton.OKCancel, MessageBoxImage.Question) != MessageBoxResult.OK) return;
-        try
-        {
-            k.Kur(Environment.ProcessPath!, Surum);
-            Bildir("Kuruldu. Uygulamayı artık Başlat menüsünden ya da masaüstünden açabilirsiniz.");
-        }
-        catch (Exception h) when (h is IOException or UnauthorizedAccessException or COMException)
-        { Bildir("Kurulamadı. Kurulu uygulama açıksa kapatıp yeniden deneyin."); }
+        var p = new KurulumPenceresi(Kurulum.Varsayilan, Surum) { Owner = this };
+        if (p.ShowDialog() != true) return;
+        var kisa = $"Kuruldu. Yeri: {p.Klasor}.";
+        if (!p.BitinceAc) { Soru.Bildir(this, kisa + " Kurulu uygulamayı açmak için önce bu pencereyi kapatın."); return; }
+        Soru.Bildir(this, kisa + " Tamam'a basınca bu pencere kapanır ve kurulu uygulama açılır.");
+        ((App)Application.Current).KapanincaAc = Path.Combine(p.Klasor, Kurulum.DosyaAdi);
+        Close();
     }
 
     private static string Surum => Guncelleme.Yaz(typeof(App).Assembly.GetName().Version!);
