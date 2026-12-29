@@ -137,6 +137,7 @@
       <MenuItem Header="Ya_rdım">
         <MenuItem Command="{x:Static y:Komutlar.Kilavuz}" />
         <MenuItem Command="{x:Static y:Komutlar.Kisayollar}" />
+        <MenuItem Header="Kısa _tanıtım…" Click="TanitimiAc" />
         <MenuItem Header="_Güncellemeleri denetle…" Click="GuncellemeleriDenetle" />
         <MenuItem Header="_Hakkında" Click="HakkindaGoster" />
       </MenuItem>

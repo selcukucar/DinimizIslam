@@ -56,6 +56,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
         _icerik = new IcerikArama(_yazilar);
         _sesler = new SesDeposu(_site, Path.Combine(klasor, "sesler"));
         _kullaniciDosyasi = Path.Combine(klasor, "kullanici.json");
+        bool ilkAcilis = !File.Exists(_kullaniciDosyasi);
         _kullanici = Kullanici.Yukle(_kullaniciDosyasi);
         _ses = new SesOynatici(new Mp3Motoru(_site.DosyaYok, y => { if (_ses?.Yuklu == true) _ses.BolumDegistir(y); }), new VideoMotoru(VideoAlani, klasor, Tarayici), _kullanici.SesDuzeyi, Bildir,
             () => _kullanici, _sesler.Yerel);
@@ -80,6 +81,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
         Loaded += (_, _) =>
         {
             AgacaOdaklan();
+            if (ilkAcilis) { Dispatcher.BeginInvoke(DispatcherPriority.Background, TanitimOner); return; }
             // Ağaca odaklanma sıraya girer; yazı ondan sonra açılmalı ki odak metinde kalsın.
             if (_kullanici.AcilistaDevam && _kullanici.Gecmis.FirstOrDefault() is { } g)
                 Dispatcher.BeginInvoke(DispatcherPriority.Background, () => _ = YaziAc(g.Id, g.Konum));
@@ -1116,6 +1118,22 @@ public partial class AnaPencere : Window, IVeriIslemleri
     }
 
     // ---- Yardım ----
+
+    /// <summary>Yalnızca hiç kullanılmamış uygulamada sorulur; kullanıcı dosyası hemen yazıldığından bir daha gelmez.</summary>
+    private void TanitimOner()
+    {
+        _kullanici.Kaydet(_kullaniciDosyasi);
+        if (Soru.Sor(this, "Dinimiz İslam'a hoş geldiniz. Uygulamayı kısaca tanımak ister misiniz? Beş kısa adım, istediğiniz an Escape ile çıkabilirsiniz.",
+            "_Tanıtımı başlat", "_Şimdi değil", true)) TanitimiAc(this, new());
+        else AgacaOdaklan();
+        if (_kullanici.YeniYaziDenetimi || _kullanici.SurumDenetimi) _ = AcilistaYenilereBak();
+    }
+
+    private void TanitimiAc(object s, RoutedEventArgs e)
+    {
+        new TanitimPenceresi { Owner = this }.ShowDialog();
+        AgacaOdaklan();
+    }
 
     private void KisayollariGoster(object s, RoutedEventArgs e) =>
         new MetinPenceresi("Klavye kısayolları", Kilavuz.KisayolMetni()) { Owner = this }.ShowDialog();

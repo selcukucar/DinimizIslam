@@ -14,6 +14,7 @@ public static partial class Kilavuz
             Dinimiz İslam, dinimizislam.com sitesindeki yazıları, sesli kitapları, sohbetleri ve imsakiyeyi Windows'ta rahatça kullanmanız için hazırlanmıştır. Bütünüyle klavyeyle kullanılabilir ve ekran okuyucularla uyumlu olacak şekilde tasarlanmıştır.
             Pencerede dört alan vardır: arama kutusu, konular ağacı, yazı listesi ve yazı metni.
             Uygulama açılınca konular ağacında başlarsınız.
+            Beş adımlık kısa tanıtım ilk açılışta önerilir. Yardım menüsündeki “Kısa tanıtım” ile istediğiniz zaman açabilirsiniz.
             Bir yazıyı okumanın en kısa yolu: Yukarı ve aşağı okla bir konu seçin, Enter'a basıp yazı listesine geçin, yazıyı seçip yeniden Enter'a basın.
             Escape sizi bir adım geri götürür: metinden listeye, listeden konulara.
             Alanlar arasında {SonrakiBolum} ile ileri, {OncekiBolum} ile geri gidersiniz. Doğrudan gitmek için: konular {Konular}, yazı listesi {Yazilar}, yazı metni {Metin}.
@@ -192,14 +193,17 @@ public static partial class Kilavuz
             """)
     ];
 
+    /// <summary>Süslü ayraç içindeki komut adlarının yerine kısayolunu, kısayolu yoksa komutun adını yazar.</summary>
+    public static string KisayollariYaz(string metin) => KomutAdi().Replace(metin, m =>
+    {
+        var k = Komutlar.Tumu.First(x => x.Name == m.Groups[1].Value);
+        var tus = Komutlar.Tusu(k);
+        return tus.Length > 0 ? tus : $"“{Komutlar.Ad(k)}” komutu";
+    });
+
     public static List<(string Baslik, string Metin)> Bolumler()
     {
-        var l = Ham.Select(b => (b.Baslik, KomutAdi().Replace(b.Metin, m =>
-        {
-            var k = Komutlar.Tumu.First(x => x.Name == m.Groups[1].Value);
-            var tus = Komutlar.Tusu(k);
-            return tus.Length > 0 ? tus : $"“{Komutlar.Ad(k)}” komutu";
-        }))).ToList();
+        var l = Ham.Select(b => (b.Baslik, KisayollariYaz(b.Metin))).ToList();
         l.Add(("Klavye kısayolları", KisayolMetni()));
         return l;
     }
