@@ -6,7 +6,8 @@ namespace DinimizIslam.Arayuz;
 public interface ISesMotoru
 {
     event Action? Bitti;
-    event Action<string>? Hata;
+    /// <summary>Neden ve dosyanın sitede hiç bulunmadığı.</summary>
+    event Action<string, bool>? Hata;
     bool Caliyor { get; }
     TimeSpan Konum { get; set; }
     TimeSpan Toplam { get; }
@@ -26,7 +27,7 @@ public sealed class SesOynatici
     private readonly Func<int, Baglanti, string?> _yerel;
     private ISesMotoru _motor;
     private List<Baglanti> _liste = [];
-    private int _sira;
+    private int _sira, _yon = 1;
     private bool _bitti;
     private string? _baslik;
 
@@ -48,10 +49,21 @@ public sealed class SesOynatici
                 BolumSonundaDur = false;
                 // Uyku zamanlayıcısı bölüm sonunda durdurunca kitap sonraki bölümden sürsün.
                 if (_sira + 1 < _liste.Count) _kullanici().SesBasladi(_liste[_sira + 1].Adres);
-                if (!dur && (SonrakineGec || Surekli) && _sira + 1 < _liste.Count) Baslat(_sira + 1);
+                if (!dur && (SonrakineGec || Surekli) && _sira + 1 < _liste.Count) { _yon = 1; Baslat(_sira + 1); }
                 else { Kapat(); if (!dur && SiraDisi?.Invoke(1) != true) _bildir("Ses bitti."); }
             };
-            m.Hata += metin => { if (m == _motor && Yuklu) { Kapat(); _bildir(metin); } };
+            m.Hata += (metin, dosyaYok) =>
+            {
+                if (m != _motor || !Yuklu) return;
+                if (!dosyaYok) { Kapat(); _bildir(metin); return; }
+                // Kitabın ölü bir bölümü gerisini dinlemeye engel olmasın; gidilen yönde atlanır.
+                var ad = _liste[_sira].Metin;
+                _kullanici().SesYeriSil(_liste[_sira].Adres);
+                _bitti = true;
+                int yeni = _sira + _yon;
+                if (yeni >= 0 && yeni < _liste.Count) Baslat(yeni, $"{ad}: bu ses sitede yok, atlandı. ");
+                else { int yon = _yon; Kapat(); if (SiraDisi?.Invoke(yon) != true) _bildir($"{ad}: bu ses sitede yok."); }
+            };
         }
     }
 
@@ -78,10 +90,11 @@ public sealed class SesOynatici
         YaziId = yaziId;
         (_liste, _baslik) = (sesler, baslik);
         _bitti = true; // Önceki listenin yeri yukarıda saklandı.
+        _yon = 1;
         Baslat(sira);
     }
 
-    private void Baslat(int sira)
+    private void Baslat(int sira, string once = "")
     {
         YeriSakla();
         _motor.Kapat();
@@ -91,7 +104,7 @@ public sealed class SesOynatici
         var bas = TimeSpan.FromSeconds(_kullanici().SesteDevam ? _kullanici().SesinYeri(b.Adres) : 0);
         if (_liste.Count > 1) _kullanici().SesBasladi(b.Adres);
         var yerel = _yerel(YaziId, b);
-        _bildir($"Çalıyor: {Ad}{(bas > TimeSpan.Zero ? $", kaldığı yerden, {Sure(bas)}" : "")}");
+        _bildir($"{once}Çalıyor: {Ad}{(bas > TimeSpan.Zero ? $", kaldığı yerden, {Sure(bas)}" : "")}");
         _motor.Ac(yerel is null ? b : b with { Adres = new Uri(yerel).AbsoluteUri }, bas);
     }
 
@@ -132,7 +145,7 @@ public sealed class SesOynatici
         if ((yeni < 0 || yeni >= _liste.Count) && SiraDisi?.Invoke(yon) == true) return;
         if (yeni < 0) _bildir("İlk bölümdesiniz.");
         else if (yeni >= _liste.Count) _bildir("Son bölümdesiniz.");
-        else Baslat(yeni);
+        else { _yon = yon; Baslat(yeni); }
     }
 
     public void Durdur() { Kapat(); _bildir("Ses durduruldu."); }

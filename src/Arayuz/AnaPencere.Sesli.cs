@@ -85,7 +85,7 @@ public partial class AnaPencere
         }
         _kullanici.IndirmeKlasoru = secilen;
         _kullanici.Kaydet(_kullaniciDosyasi);
-        _ = SesIndir(id, ad, sesler, hedef);
+        _sesIndirGorevi = SesIndir(id, ad, sesler, hedef);
     }
 
     private async Task SesIndir(int id, string ad, List<Baglanti> sesler, string hedef)
@@ -96,6 +96,7 @@ public partial class AnaPencere
         var iptal = _sesIndirme = new CancellationTokenSource();
         Bildir($"{eksik} ses indiriliyor.{Ipucu("Durdurmak", Komutlar.SesIndir)}");
         var son = Durum.Text;
+        UyanikTut();
         try
         {
             var ilerleme = new Progress<(int Sira, int Yuzde)>(i =>
@@ -117,8 +118,8 @@ public partial class AnaPencere
         catch (SayfaYokException) { Bildir("Ses indirilemedi. Dosya sitede yok."); }
         catch (UnauthorizedAccessException) { Bildir("Bu klasöre yazma izni yok. Başka bir yer seçin."); }
         catch (IOException) { Bildir("Ses kaydedilemedi. Boş yer kalmamış, sürücü çıkarılmış ya da dosya başka bir programda açık olabilir."); }
-        catch (Exception h) { Bildir("Ses indirilemedi. " + HataMetni(h)); }
-        finally { _sesIndirme = null; }
+        catch (Exception h) { Bildir((tek ? "Ses indirilemedi. " : "İndirme yarıda kaldı. Aynı yeri seçerseniz kaldığı yerden sürer. ") + HataMetni(h)); }
+        finally { _sesIndirme = null; UyanikTut(); }
     }
 
     /// <summary>Dosya Gezgini'ni ses dosyası seçili olarak açar.</summary>

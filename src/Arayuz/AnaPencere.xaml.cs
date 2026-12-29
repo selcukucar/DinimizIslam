@@ -57,7 +57,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
         _sesler = new SesDeposu(_site, Path.Combine(klasor, "sesler"));
         _kullaniciDosyasi = Path.Combine(klasor, "kullanici.json");
         _kullanici = Kullanici.Yukle(_kullaniciDosyasi);
-        _ses = new SesOynatici(new Mp3Motoru(), new VideoMotoru(VideoAlani, klasor, Tarayici), _kullanici.SesDuzeyi, Bildir,
+        _ses = new SesOynatici(new Mp3Motoru(_site.DosyaYok, y => { if (_ses?.Yuklu == true) _ses.BolumDegistir(y); }), new VideoMotoru(VideoAlani, klasor, Tarayici), _kullanici.SesDuzeyi, Bildir,
             () => _kullanici, _sesler.Yerel);
         _ses.SiraDisi = SiraDisi;
         _ses.Anlik = m => { Durum.Text = m; Haber.Soyle(Durum, m, true); };
@@ -87,9 +87,38 @@ public partial class AnaPencere : Window, IVeriIslemleri
                 Dispatcher.BeginInvoke(DispatcherPriority.Background, () => Bildir($"Günün yazısı: {o.Baslik}.{Ipucu("Açmak", Komutlar.GununYazisi)}"));
             if (_kullanici.YeniYaziDenetimi || _kullanici.SurumDenetimi) _ = AcilistaYenilereBak();
         };
-        Closing += (_, _) => KonumuSakla();
+        Closing += Kapaniyor;
         Closed += (_, _) => { _indirme?.Cancel(); _sesIndirme?.Cancel(); _kapanis.Cancel(); _acilan?.Cancel(); _siraArama?.Cancel(); };
     }
+
+    private bool _indirmeBirakildi;
+    private Task _sesIndirGorevi = Task.CompletedTask;
+
+    /// <summary>İndirme sürüyorsa sorar; kapanmadan önce de yarım dosyanın silinmesini bekler.</summary>
+    private async void Kapaniyor(object? s, System.ComponentModel.CancelEventArgs e)
+    {
+        var uygulama = (App)Application.Current;
+        if (!uygulama.OturumKapaniyor && !_indirmeBirakildi && (_sesIndirme ?? _indirme) is not null
+            && !Soru.Sor(this, _sesIndirme is not null ? "Ses indiriliyor. Kapatırsanız kalan sesler inmez; inenler durur. Uygulama kapatılsın mı?"
+                : "Yazılar indiriliyor. Kapatırsanız indirme durur, sonra kaldığı yerden sürdürebilirsiniz. Uygulama kapatılsın mı?"))
+        {
+            e.Cancel = true;
+            uygulama.KapanincaAc = null;
+            return;
+        }
+        KonumuSakla();
+        if (uygulama.OturumKapaniyor || _indirmeBirakildi || _sesIndirGorevi.IsCompleted) return;
+        e.Cancel = _indirmeBirakildi = true;
+        _sesIndirme?.Cancel();
+        await Task.WhenAny(_sesIndirGorevi, Task.Delay(3000));
+        await Dispatcher.Yield(); // Close, kapanma olayının içinden çağrılamaz.
+        Close();
+    }
+
+    /// <summary>İndirme sürerken bilgisayar kendiliğinden uykuya geçip indirmeyi koparmasın.</summary>
+    private void UyanikTut() => SetThreadExecutionState((_sesIndirme ?? _indirme) is null ? 0x80000000 : 0x80000001);
+
+    [DllImport("kernel32.dll")] private static extern uint SetThreadExecutionState(uint durum);
 
     // ---- Dizin ve ağaç ----
 
@@ -760,6 +789,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
         if (eksik == 0) { Bildir("Bu yazıların hepsi zaten kayıtlı."); return; }
         _indirme = new CancellationTokenSource();
         IndirMenu.Header = "İ_ndirmeyi durdur";
+        UyanikTut();
         Bildir($"{(konu is null ? "" : $"{konu}: ")}{eksik} yazı indiriliyor. Site yorulmasın diye yavaş iner; bu sırada okumaya devam edebilirsiniz.");
         try
         {
@@ -775,7 +805,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
             Bildir("İndirme durduruldu. Yeniden başlattığınızda kaldığı yerden sürer.");
         }
         catch (Exception h) { Bildir("İndirme yarıda kaldı, sonra kaldığı yerden sürdürebilirsiniz. " + HataMetni(h)); }
-        finally { _indirme = null; IndirMenu.Header = "_Bütün yazıları indir"; }
+        finally { _indirme = null; IndirMenu.Header = "_Bütün yazıları indir"; UyanikTut(); }
     }
 
     // ---- Liste ve yazı ----
@@ -842,7 +872,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
             KonumuSakla();
             var haberler = new List<string>();
             int ses = yazi.Sesler.Count, diger = yazi.Baglantilar.Count - ses;
-            if (ses > 0 && _kullanici.SesHaberi) haberler.Add($"Ses mevcut{(ses > 1 ? $", {ses} bölüm" : "")}. Oynatmak için boşluk tuşu.");
+            if (ses > 0 && _kullanici.SesHaberi) haberler.Add($"Ses mevcut{(ses > 1 ? $", {ses} bölüm" : "")}.{(_ses.Yuklu && _ses.YaziId != id ? Ipucu("Çalmakta olanın yerine bunu oynatmak", Komutlar.Oynat) : " Oynatmak için boşluk tuşu.")}");
             if (yerler.Count > 0) haberler.Add($"{yerler.Count} yerde geçiyor.{Ipucu("Sonraki", Komutlar.SonrakiEslesme)}");
             else if (diger > 0 && _kullanici.BaglantiHaberi) haberler.Add($"{diger} bağlantı var.{Ipucu("Açmak", Komutlar.Baglantilar)}");
             if (_kullanici.SualHaberi && Sualler.Yerler(YaziMetni.Text).Count is var sual and > 1) haberler.Add($"{sual} sual var.{Ipucu("Sonraki sual", Komutlar.SonrakiSual)}");
@@ -876,7 +906,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
 
     private void MetinTusu(object s, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape) { e.Handled = true; ListeyeOdaklan(); }
+        if (e.Key == Key.Escape) { e.Handled = true; if (Liste.Items.Count > 0) ListeyeOdaklan(); else AgacaOdaklan(); }
     }
 
     private void YaziVarMi(object s, CanExecuteRoutedEventArgs e) => e.CanExecute = _yazi is not null;
@@ -1067,7 +1097,14 @@ public partial class AnaPencere : Window, IVeriIslemleri
             int fark = _yeniler.Ekle(YeniYazilar.Fark(_dizin, yeni), DateTime.UtcNow);
             _dizinServisi.Kaydet(yeni);
             bool agacta = Agac.IsKeyboardFocusWithin, listede = Liste.IsKeyboardFocusWithin;
+            var konu = (Agac.SelectedItem as KonuDugumu)?.Konu.Id;
             DiziniGoster(yeni);
+            // Kullanıcı ağacın başına atılmasın; bulunduğu konu duruyorsa orada kalsın.
+            if (konu is { } k && YolBul(Kokler, k, []) is { } yol)
+            {
+                foreach (var d in yol.SkipLast(1)) d.Acik = true;
+                yol[^1].Secili = true;
+            }
             if (agacta || listede) AgacaOdaklan();
             Bildir($"Konu listesi yenilendi: {yeni.YaziSayisi} yazı." + (fark > 0 ? $" {fark} yeni yazı var.{Ipucu("Görmek", Komutlar.YeniYazilar)}" : ""));
         }

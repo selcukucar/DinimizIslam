@@ -219,12 +219,13 @@ public class IcerikTestleri : IDisposable
     private sealed class Site : HttpMessageHandler
     {
         public readonly List<string> Istekler = [];
-        public bool Kopuk;
+        public bool Kopuk, HepsiHatali;
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken c)
         {
             lock (Istekler) Istekler.Add(r.RequestUri!.Query);
             if (Kopuk) throw new HttpRequestException();
             var no = r.RequestUri!.Query.Split('=')[1];
+            if (no == "500" || HepsiHatali) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.InternalServerError));
             return Task.FromResult(no == "404" ? new HttpResponseMessage(HttpStatusCode.NotFound) : new(HttpStatusCode.OK)
             { Content = new StringContent($"<h1 class='baslik'>Yazı {no}</h1><div id='content'>{(no == "1" ? "Malın zekâtı kırkta birdir" : "Birdirbir oyunu ve zekâtı")}</div>") });
         }
@@ -254,8 +255,17 @@ public class IcerikTestleri : IDisposable
     }
 
     [Fact]
+    public async Task Sitede_hata_veren_tek_yazi_toplu_indirmeyi_durdurmaz()
+    {
+        var depo = new YaziDeposu(new SiteIstemcisi(new Site(), 1), _klasor);
+        Assert.Equal((2, 1), await depo.TumunuIndir([1, 500, 2], null, 0));
+        await Assert.ThrowsAsync<HttpRequestException>(() => new YaziDeposu(new SiteIstemcisi(new Site { HepsiHatali = true }, 1), _klasor)
+            .TumunuIndir(Enumerable.Range(10, 40), null, 0));
+    }
+
+    [Fact]
     public async Task Toplu_indirme_baglanti_kopunca_durur() => await Assert.ThrowsAsync<HttpRequestException>(() =>
-        new YaziDeposu(new SiteIstemcisi(new Site { Kopuk = true }), _klasor).TumunuIndir([1], null, 0));
+        new YaziDeposu(new SiteIstemcisi(new Site { Kopuk = true }, 1), _klasor).TumunuIndir([1], null, 0));
 
     [Theory]
     [InlineData("Kur’an-ı kerim ve ZEKÂT. Zekât.", "zekat", new[] { 18, 25 })]
@@ -287,13 +297,29 @@ public class IcerikTestleri : IDisposable
         File.WriteAllText(dosya, "{bozuk");
         Assert.Empty(Kullanici.Yukle(dosya).Gecmis);
         Assert.Equal("{bozuk", File.ReadAllText(dosya + ".bozuk"));
+
+        var k = new Kullanici();
+        k.SikDegistir(5, "Beş");
+        k.Kaydet(dosya);
+        Kullanici.Yukle(dosya);
+        File.WriteAllText(dosya, ""); // Elektrik kesilince boş kalan dosya.
+        Assert.True(Kullanici.Yukle(dosya).SikMi(5));
+    }
+
+    [Fact]
+    public void Okunamayan_kullanici_dosyasi_bos_sayilmaz()
+    {
+        var dosya = Path.Combine(_klasor, "kullanici.json");
+        new Kullanici().Kaydet(dosya);
+        using var tutan = File.Open(dosya, FileMode.Open, FileAccess.Read, FileShare.None);
+        Assert.Throws<IOException>(() => Kullanici.Yukle(dosya));
     }
 }
 
 public class AyarTestleri : IDisposable
 {
     private readonly string _dosya = Path.GetTempFileName();
-    public void Dispose() { File.Delete(_dosya); File.Delete(_dosya + ".bozuk"); }
+    public void Dispose() { foreach (var ek in new[] { "", ".bozuk", ".yedek" }) File.Delete(_dosya + ek); }
 
     private static readonly Dictionary<string, string[]> V = new() { ["Ara"] = ["Ctrl+F"], ["Oynat"] = ["F8"], ["Buyut"] = ["Ctrl+Add", "Ctrl+OemPlus"] };
 
@@ -503,10 +529,43 @@ public class SesTestleri : IDisposable
     [InlineData("text/html", null)]
     public async Task Eksik_ya_da_ses_olmayan_dosya_saklanmaz(string tur, long? boy)
     {
-        var d = new SesDeposu(new SiteIstemcisi(new Sunucu(_ => Dosya([1, 2, 3], tur, boy))), _klasor);
+        var d = new SesDeposu(new SiteIstemcisi(new Sunucu(_ => Dosya([1, 2, 3], tur, boy)), 1), _klasor);
         await Assert.ThrowsAnyAsync<Exception>(() => d.Indir(7, [Ses("a")], Kitap, null, default));
         Assert.Empty(d.Yazilar());
         if (Directory.Exists(_klasor)) Assert.Empty(Directory.GetFiles(_klasor, "*", SearchOption.AllDirectories));
+    }
+
+    /// <summary>Birkaç bayttan sonra kopan bağlantı.</summary>
+    private sealed class Kopan : MemoryStream
+    {
+        private int _n;
+        public override ValueTask<int> ReadAsync(Memory<byte> b, CancellationToken c = default)
+        {
+            if (_n++ > 0) throw new IOException("koptu");
+            b.Span[0] = 1;
+            return new(1);
+        }
+    }
+
+    [Fact]
+    public async Task Indirirken_kopan_baglanti_yeniden_denenir()
+    {
+        int n = 0;
+        HttpResponseMessage Kopuk() { var c = new StreamContent(new Kopan()); c.Headers.ContentType = new("audio/mpeg"); c.Headers.ContentLength = 3; return new(HttpStatusCode.OK) { Content = c }; }
+        var d = new SesDeposu(new SiteIstemcisi(new Sunucu(_ => ++n < 3 ? Kopuk() : Dosya([1, 2, 3])), 1), _klasor);
+        await d.Indir(7, [Ses("a")], Kitap, null, default);
+        Assert.Equal([1, 2, 3], File.ReadAllBytes(d.Yerel(7, Ses("a"))!));
+        d = new SesDeposu(new SiteIstemcisi(new Sunucu(_ => Kopuk()), 1), _klasor);
+        await Assert.ThrowsAsync<HttpRequestException>(() => d.Indir(7, [Ses("b")], Kitap, null, default));
+        Assert.Single(Directory.GetFiles(Kitap));
+    }
+
+    [Fact]
+    public async Task Dosyanin_sitede_olmadigi_ile_ulasilamadigi_ayrilir()
+    {
+        Assert.True(await new SiteIstemcisi(new Sunucu(_ => new(HttpStatusCode.NotFound))).DosyaYok(Ses("a").Adres));
+        Assert.False(await new SiteIstemcisi(new Sunucu(_ => throw new HttpRequestException())).DosyaYok(Ses("a").Adres));
+        Assert.False(await new SiteIstemcisi(new Sunucu(_ => Dosya([1]))).DosyaYok(Ses("a").Adres));
     }
 
     [Fact]
@@ -539,7 +598,7 @@ public class OynaticiTestleri
     private sealed class Motor : Arayuz.ISesMotoru
     {
         public event Action? Bitti;
-        public event Action<string>? Hata;
+        public event Action<string, bool>? Hata;
         public string? Adres;
         public bool Caliyor { get; private set; }
         public TimeSpan Konum { get; set; }
@@ -550,7 +609,7 @@ public class OynaticiTestleri
         public void Duraklat() => Caliyor = false;
         public void Kapat() => (Adres, Konum, Caliyor) = (null, TimeSpan.Zero, false);
         public void Bit() { Konum = Toplam; Bitti?.Invoke(); }
-        public void Kop() => Hata?.Invoke("koptu");
+        public void Kop(bool yok = false) => Hata?.Invoke("koptu", yok);
     }
 
     private readonly Motor _m = new(), _v = new();
@@ -596,6 +655,23 @@ public class OynaticiTestleri
         _m.Konum = TimeSpan.FromSeconds(90);
         _m.Kop();
         Assert.Equal(90, _k.SesinYeri(L[0].Adres));
+    }
+
+    [Fact]
+    public void Sitede_olmayan_bolum_gidilen_yonde_atlanir()
+    {
+        List<Baglanti> l = [new(BaglantiTuru.Ses, "1", "https://x/1.mp3"), new(BaglantiTuru.Ses, "2", "https://x/2.mp3"), new(BaglantiTuru.Ses, "3", "https://x/3.mp3")];
+        _o.Cal(1, l, 0);
+        _m.Bit();
+        _m.Kop(true);
+        Assert.Equal(("https://x/3.mp3", "2: bu ses sitede yok, atlandı. Çalıyor: 3, 3 / 3"), (_m.Adres, _haber[^1]));
+        _o.BolumDegistir(-1);
+        _m.Kop(true);
+        Assert.Equal("https://x/1.mp3", _m.Adres);
+        Assert.Equal(0, _k.KalinanSes(l));
+        _o.Cal(1, l, 2);
+        _m.Kop(true);
+        Assert.Equal((false, "3: bu ses sitede yok."), (_o.Yuklu, _haber[^1]));
     }
 
     [Fact]

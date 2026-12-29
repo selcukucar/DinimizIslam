@@ -127,15 +127,29 @@ public sealed class Kullanici
         try
         {
             if (!File.Exists(dosya)) return new();
-            return Coz(File.ReadAllText(dosya));
+            var k = Coz(Oku(dosya));
+            try { File.Copy(dosya, dosya + ".yedek", true); } catch (Exception h) when (h is IOException or UnauthorizedAccessException) { }
+            return k;
         }
         catch (JsonException)
         {
             // Bozuk dosyanın üstüne yazıp sık kullanılanları yok etme; kenara ayır.
             try { File.Move(dosya, dosya + ".bozuk", true); } catch (IOException) { }
-            return new();
+            // Uygulamanın önceki açılışındaki sağlam hâli.
+            try { return Coz(File.ReadAllText(dosya + ".yedek")); }
+            catch (Exception h) when (h is JsonException or IOException or UnauthorizedAccessException) { return new(); }
         }
-        catch (Exception h) when (h is IOException or UnauthorizedAccessException) { return new(); }
+    }
+
+    /// <summary>
+    /// Dosya var ama okunamıyorsa hata verir: boş bilgiyle açılmak, kapanırken yer imlerinin üstüne yazmak demektir.
+    /// Virüs tarayıcısı gibi programlar dosyayı kısa süre tutabildiğinden birkaç kez denenir.
+    /// </summary>
+    private static string Oku(string dosya)
+    {
+        for (int i = 0; ; i++)
+            try { return File.ReadAllText(dosya); }
+            catch (IOException) when (i < 10) { Thread.Sleep(100); }
     }
 
     private static Kullanici Coz(string json)
@@ -162,7 +176,7 @@ public sealed class Kullanici
 
     public bool Kaydet(string dosya)
     {
-        try { YaziDeposu.GuvenliYaz(dosya, JsonSerializer.Serialize(this)); return true; }
+        try { YaziDeposu.GuvenliYaz(dosya, JsonSerializer.Serialize(this), true); return true; }
         catch (Exception h) when (h is IOException or UnauthorizedAccessException) { return false; }
     }
 }

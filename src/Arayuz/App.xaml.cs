@@ -47,6 +47,15 @@ public partial class App : Application
     /// <summary>Kurulan uygulama; bu pencere kapanınca başlatılır.</summary>
     public string? KapanincaAc { get; set; }
 
+    /// <summary>Windows kapanıyor ya da oturum kapatılıyor; soru sorulmaz.</summary>
+    public bool OturumKapaniyor { get; private set; }
+
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        OturumKapaniyor = true;
+        base.OnSessionEnding(e);
+    }
+
     // ---- Kaldırma ----
 
     /// <summary>

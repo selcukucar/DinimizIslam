@@ -55,7 +55,7 @@ public static partial class Kilavuz
             """),
         ("Sesler ve videolar", """
             Yazıda ses varsa açılınca “Ses mevcut” denir. Boşluk tuşu sesi başlatır; yeniden basınca duraklatır, bir daha basınca sürdürür.
-            Boşluk konularda ve yazı listesinde de çalmakta olan sesi duraklatır ve sürdürür. {Oynat} aynı işi pencerenin her yerinde yapar.
+            Boşluk konularda ve yazı listesinde de çalmakta olan sesi duraklatır ve sürdürür. {Oynat} aynı işi pencerenin her yerinde yapar; açık yazının kendi sesi varsa çalmakta olanın yerine onu başlatır.
             {SesDurdur} sesi bütünüyle durdurur.
             {SesGeri} geri, {SesIleri} ileri sarar. Sarma süresini Ayarlar'dan değiştirebilirsiniz.
             Yazıda birden çok ses varsa {SesSonraki} sonraki, {SesOnceki} önceki bölüme geçer.
@@ -66,6 +66,8 @@ public static partial class Kilavuz
             Yarıda bıraktığınız ses, uygulamayı kapatsanız bile sonraki sefer kaldığı yerden sürer. Çok bölümlü yazılarda en son dinlediğiniz bölüm açılır. {SesBasa} sesi baştan başlatır.
             {Uyku} uyku zamanlayıcısını açar. Süreyi ya da “Bu bölüm bitince”yi seçip Enter'a basın. Süre dolunca ses sessizce duraklar. {SesBilgi} kalan süreyi de söyler.
             YouTube ve Vimeo videoları da aynı tuşlarla uygulamanın içinde çalar. Uygulama içinde çalınmasına izin verilmeyen videolar tarayıcıda açılır.
+            Klavyenizdeki ya da kulaklığınızdaki oynat, duraklat, sonraki ve önceki tuşları, uygulama arka plandayken de sesleri yönetir.
+            Sitede dosyası bulunmayan bir bölüme gelinirse söylenir ve sonraki bölüme geçilir.
             Videolar ve indirmediğiniz sesler için internet gerekir.
             """),
         ("Ses çalarken ok tuşları", """
@@ -106,7 +108,7 @@ public static partial class Kilavuz
             {SesIndir} açık yazının bütün seslerini indirir. Ses listesindeyken seçili sesi, ağaçta kitabın üzerindeyken bütün kitabı indirir. İndirme sürerken yeniden basarsanız durur; inen bölümler kalır.
             İndirmeden önce yer sorulur. Tek ses için Windows'un kaydetme penceresi açılır; isterseniz dosyanın adını da değiştirirsiniz. Birden çok ses için klasör seçersiniz; seçtiğiniz yerde kitabın ya da yazının adıyla bir klasör açılır. Pencere sonraki seferde en son seçtiğiniz yerden başlar. Klasör penceresinde açık olan yeri seçmek için Tab ile “Klasör Seç” düğmesine gelip Enter'a basın.
             Dosyalar sıralı ve anlaşılır adlarla MP3 olarak iner. USB belleğe ya da telefona da indirebilir veya kopyalayabilirsiniz.
-            Yarım kalan kitabı sürdürmek için aynı yeri seçin; inmiş bölümler atlanır.
+            Yarım kalan kitabı sürdürmek için aynı yeri seçin; inmiş bölümler atlanır. İndirme sürerken uygulamayı kapatmak isterseniz önce sorulur.
             Başka bir yere yeniden indirirseniz inmiş sesler internetten değil bilgisayarınızdan kopyalanır.
             Dosyayı taşır ya da adını değiştirirseniz uygulama onu bulamaz ve sesi yine internetten çalar.
             İndirilen sesler uygulamada internetsiz çalar. Çalmak için aynı tuşu kullanırsınız: {Oynat}.

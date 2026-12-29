@@ -24,7 +24,7 @@ public sealed class VideoMotoru(Border alan, string klasor, Action<string> taray
     private double _duzey, _konum, _toplam;
 
     public event Action? Bitti;
-    public event Action<string>? Hata;
+    public event Action<string, bool>? Hata;
     public bool Caliyor { get; private set; }
     public TimeSpan Toplam => TimeSpan.FromSeconds(_toplam);
     public TimeSpan Konum
@@ -99,7 +99,7 @@ public sealed class VideoMotoru(Border alan, string klasor, Action<string> taray
                 break;
             case "durum": Caliyor = m.GetProperty("caliyor").GetBoolean(); break;
             case "bitti": Caliyor = false; Bitti?.Invoke(); break;
-            case "ag": Hata?.Invoke("Video açılamadı. İnternet bağlantınızı denetleyin."); break;
+            case "ag": Hata?.Invoke("Video açılamadı. İnternet bağlantınızı denetleyin.", false); break;
             case "hata": TarayicidaAc(); break;
         }
     }
@@ -107,7 +107,7 @@ public sealed class VideoMotoru(Border alan, string klasor, Action<string> taray
     private void TarayicidaAc()
     {
         var adres = _acik!.Adres;
-        Hata?.Invoke("Bu video uygulama içinde çalınamıyor, tarayıcıda açılıyor.");
+        Hata?.Invoke("Bu video uygulama içinde çalınamıyor, tarayıcıda açılıyor.", false);
         tarayicidaAc(adres);
     }
 

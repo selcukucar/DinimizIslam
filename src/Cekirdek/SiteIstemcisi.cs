@@ -14,8 +14,12 @@ public sealed class SiteIstemcisi : IDisposable
 {
     private readonly HttpClient _http;
 
-    public SiteIstemcisi(HttpMessageHandler? isleyici = null)
+    private readonly int _tekrarMs;
+
+    /// <param name="tekrarMs">Yeniden denemeden önceki bekleme; her denemede uzar.</param>
+    public SiteIstemcisi(HttpMessageHandler? isleyici = null, int tekrarMs = 1000)
     {
+        _tekrarMs = tekrarMs;
         _http = new HttpClient(isleyici ?? new SocketsHttpHandler { AllowAutoRedirect = false, AutomaticDecompression = DecompressionMethods.All })
         {
             BaseAddress = Ayristirici.Kok,
@@ -44,7 +48,7 @@ public sealed class SiteIstemcisi : IDisposable
             catch (Exception h) when (deneme < 3 && !iptal.IsCancellationRequested
                                       && (h is HttpRequestException or TaskCanceledException))
             {
-                await Task.Delay(1000 * deneme, iptal);
+                await Task.Delay(_tekrarMs * deneme, iptal);
             }
         }
     }
@@ -78,8 +82,30 @@ public sealed class SiteIstemcisi : IDisposable
         return uri;
     }
 
-    /// <summary>Dosyayı geçici adla indirir; ancak eksiksiz inince asıl adını verir.</summary>
+    /// <summary>Dosya sitede kesin olarak yoksa doğru; siteye ulaşılamıyorsa yanlış.</summary>
+    public async Task<bool> DosyaYok(string adres)
+    {
+        try
+        {
+            using var sure = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+            using var yanit = await _http.SendAsync(new HttpRequestMessage(HttpMethod.Head, adres), sure.Token);
+            return yanit.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone;
+        }
+        catch (Exception h) when (h is HttpRequestException or OperationCanceledException) { return false; }
+    }
+
+    /// <summary>Dosyayı geçici adla indirir; ancak eksiksiz inince asıl adını verir. Bağlantı koparsa en çok üç kez dener.</summary>
     public async Task DosyaIndir(Uri adres, string hedef, Action<int>? yuzde, CancellationToken iptal)
+    {
+        for (int deneme = 1; ; deneme++)
+            try { await DosyaIndirBir(adres, hedef, yuzde, iptal); return; }
+            catch (Exception h) when (deneme < 3 && !iptal.IsCancellationRequested && h is HttpRequestException or TaskCanceledException)
+            {
+                await Task.Delay(_tekrarMs * deneme, iptal);
+            }
+    }
+
+    private async Task DosyaIndirBir(Uri adres, string hedef, Action<int>? yuzde, CancellationToken iptal)
     {
         using var yanit = await Getir(adres.AbsoluteUri, iptal, HttpCompletionOption.ResponseHeadersRead);
         if (yanit.StatusCode == HttpStatusCode.NotFound) throw new SayfaYokException(adres.AbsoluteUri);
@@ -100,7 +126,14 @@ public sealed class SiteIstemcisi : IDisposable
                     // Bağlantı sessizce takılırsa sonsuza kadar beklenmesin.
                     using var sure = CancellationTokenSource.CreateLinkedTokenSource(iptal);
                     sure.CancelAfter(TimeSpan.FromSeconds(30));
-                    int n = await kaynak.ReadAsync(tampon, sure.Token);
+                    int n;
+                    try { n = await kaynak.ReadAsync(tampon, sure.Token); }
+                    catch (Exception h) when (h is IOException or OperationCanceledException)
+                    {
+                        // Kopan bağlantı da IOException'dır; diske yazma hatasıyla karışmasın.
+                        iptal.ThrowIfCancellationRequested();
+                        throw new HttpRequestException("Bağlantı koptu.", h);
+                    }
                     if (n == 0) break;
                     await dosya.WriteAsync(tampon.AsMemory(0, n), iptal);
                     inen += n;
@@ -187,23 +220,34 @@ public sealed class YaziDeposu(SiteIstemcisi istemci, string klasor) : IYaziKayn
     {
         var olan = Kayitlilar().Select(k => k.Id).ToHashSet();
         var eksik = nolar.Where(n => !olan.Contains(n)).ToList();
-        int biten = 0, atlanan = 0;
+        int biten = 0, atlanan = 0, artArda = 0;
         await Parallel.ForEachAsync(eksik, new ParallelOptions { MaxDegreeOfParallelism = 2, CancellationToken = iptal }, async (id, ct) =>
         {
             await Task.Delay(beklemeMs, ct);
-            try { await Indir(id, ct); }
+            try { await Indir(id, ct); Interlocked.Exchange(ref artArda, 0); }
             catch (Exception h) when (h is SayfaYokException or DisAdresException or YapiDegismisException) { Interlocked.Increment(ref atlanan); }
+            // Sitede hata veren tek bir sayfa geri kalan binlercesini durdurmasın; arka arkaya geliyorsa sorun sitededir.
+            catch (HttpRequestException h) when (h.StatusCode >= HttpStatusCode.InternalServerError && Interlocked.Increment(ref artArda) < 5) { Interlocked.Increment(ref atlanan); }
             int simdi = Interlocked.Increment(ref biten);
             ilerleme?.Report((simdi, eksik.Count));
         });
         return (biten - atlanan, atlanan);
     }
 
-    internal static void GuvenliYaz(string dosya, string icerik)
+    /// <param name="kalici">Elektrik kesilse de kaybolmasın diye diske işlenmesi beklensin.</param>
+    internal static void GuvenliYaz(string dosya, string icerik, bool kalici = false)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(dosya)!);
         var gecici = dosya + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        File.WriteAllText(gecici, icerik);
-        File.Move(gecici, dosya, true);
+        try
+        {
+            using (var f = File.Create(gecici))
+            {
+                f.Write(Encoding.UTF8.GetBytes(icerik));
+                f.Flush(kalici);
+            }
+            File.Move(gecici, dosya, true);
+        }
+        catch { try { File.Delete(gecici); } catch (Exception h) when (h is IOException or UnauthorizedAccessException) { } throw; }
     }
 }
