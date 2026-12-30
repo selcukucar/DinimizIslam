@@ -13,6 +13,8 @@ Bu, resmî bir uygulama değildir. dinimizislam.com ya da TGRT FM tarafından ha
 
 Uygulama dijital olarak imzalı olmadığından Windows ilk açılışta "Windows bilgisayarınızı korudu" uyarısı gösterebilir. Dosyayı bu sayfadan indirdiyseniz "Ek bilgi"yi, sonra "Yine de çalıştır"ı seçin.
 
+Sonraki sürümler uygulamanın içinden kurulur: Yardım menüsünden "Güncellemeleri denetle"yi seçin.
+
 64 bit Windows gerekir. Windows 11'de denenmiştir.
 
 ## Neler yapabilirsiniz?
