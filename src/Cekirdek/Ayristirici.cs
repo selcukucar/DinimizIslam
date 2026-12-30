@@ -70,7 +70,15 @@ public static partial class Ayristirici
             .Where(m => m.Length > 0).ToList();
         if (yol.Count > 0 && yol[^1] == baslik) yol.RemoveAt(yol.Count - 1);
 
-        return VideolariBelirle(new Yazi(id, baslik, string.Join(" > ", yol), Metin(icerik), Baglantilar(icerik)));
+        var (metin, baglantilar) = (Metin(icerik), Baglantilar(icerik));
+        // Yalnızca açıklamasız resimden oluşan sayfa boş görünmesin.
+        if (metin.Length == 0 && baglantilar.Count == 0)
+        {
+            baglantilar = icerik.QuerySelectorAll("img[src]").Select(r => Adres(r.GetAttribute("src")!)).OfType<Uri>()
+                .Select((u, i) => new Baglanti(BaglantiTuru.Dis, $"{i + 1}. resim", u.AbsoluteUri)).ToList();
+            if (baglantilar.Count > 0) metin = "Bu sayfada yazı yok, yalnızca resim var. Sitede resmin açıklaması bulunmuyor. Resmi bağlantılardan tarayıcıda açabilirsiniz.";
+        }
+        return VideolariBelirle(new Yazi(id, baslik, string.Join(" > ", yol), metin, baglantilar));
     }
 
     /// <summary>

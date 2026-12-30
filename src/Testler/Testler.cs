@@ -942,6 +942,14 @@ public sealed class EkBolumTestleri : IDisposable
     }
 
     [Fact]
+    public void Yalniz_resimden_olusan_sayfa_bos_gorunmez()
+    {
+        var y = Ayristirici.Yazi("<h1 class='baslik'>Vesika</h1><div id='content'><p><img src='Download/Resimler/V1.gif'></p></div>", 3315, "");
+        Assert.StartsWith("Bu sayfada yazı yok", y.Metin);
+        Assert.Equal("https://dinimizislam.com/Download/Resimler/V1.gif", Assert.Single(y.Baglantilar).Adres);
+    }
+
+    [Fact]
     public async Task Kaynak_eserler_sayfasi_okunur()
     {
         var site = new Site { Sayfa = "<table><tr><td class='metin-justify'><B>1 — ABDULAZİZ</B>: Hadis âlimidir.<BR><BR>2 — AHMED</td></tr></table>" };
