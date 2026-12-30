@@ -131,6 +131,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
         SesArsivi.Ekle(dizin);
         VideoArsivi.Ekle(dizin, DateOnly.FromDateTime(DateTime.Now).AddDays(-1));
         Imsakiye.Ekle(dizin);
+        EkBolum.Ekle(dizin, DateOnly.FromDateTime(DateTime.Now));
         _dizin = dizin;
         _arama = new Arama(dizin);
         Agac.ItemsSource = dizin.Kokler.Select(k => new KonuDugumu(dizin, dizin.Konular[k], null)).ToList();
@@ -936,7 +937,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
 
     private void TarayicidaAc(object s, RoutedEventArgs e)
     {
-        if (_yazi is not null) Tarayici($"{Ayristirici.Kok}detay.asp?Aid={_yazi.Id}");
+        if (_yazi is not null) Tarayici(YaziAdresi);
     }
 
     private void Tarayici(string adres)
@@ -953,7 +954,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
         Panoya(() => Clipboard.SetText(KaynakliMetin()), "Yazı kopyalandı.");
     }
 
-    private string YaziAdresi => $"{Ayristirici.Kok}detay.asp?Aid={_yazi!.Id}";
+    private string YaziAdresi => EkBolum.Adres(_yazi!.Id);
 
     private string KaynakliMetin() => $"{YaziMetni.Text.ReplaceLineEndings()}\r\n\r\nKaynak: {YaziAdresi}";
 

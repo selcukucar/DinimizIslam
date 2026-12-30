@@ -161,9 +161,20 @@ public sealed class YaziDeposu(SiteIstemcisi istemci, string klasor) : IYaziKayn
 
     public async Task<Yazi> YaziAl(int id, CancellationToken iptal = default)
     {
+        if (EkBolum.SohbetGunu(id) is { } gun) return await SohbetAl(id, gun, iptal);
         if (Kayitli(id) is not { } kayitli) return await Indir(id, iptal);
         if (DateTime.UtcNow - File.GetLastWriteTimeUtc(Dosya(id)) > Tazelik) SonTazeleme = Tazele(id);
         return kayitli;
+    }
+
+    /// <summary>Site yalnızca bugünün sohbetini verir. Gün içinde değişebildiğinden önce siteye bakılır; geçmiş günler kayıttan gelir.</summary>
+    private async Task<Yazi> SohbetAl(int id, DateOnly gun, CancellationToken iptal)
+    {
+        var kayitli = Kayitli(id);
+        if (gun != DateOnly.FromDateTime(DateTime.Now)) return kayitli ?? throw new SayfaYokException(EkBolum.Adres(id));
+        try { return await Indir(id, iptal); }
+        catch (Exception h) when (kayitli is not null && !iptal.IsCancellationRequested
+            && h is HttpRequestException or TaskCanceledException or YapiDegismisException or SayfaYokException or DisAdresException) { return kayitli!; }
     }
 
     private async Task Tazele(int id)
@@ -175,8 +186,7 @@ public sealed class YaziDeposu(SiteIstemcisi istemci, string klasor) : IYaziKayn
 
     private async Task<Yazi> Indir(int id, CancellationToken iptal)
     {
-        var adres = $"detay.asp?Aid={id}";
-        var yazi = Ayristirici.Yazi(await istemci.SayfaAl(adres, iptal), id, adres);
+        var yazi = EkBolum.Coz(await istemci.SayfaAl(EkBolum.Adres(id), iptal), id);
         // Kaydedilememesi okumaya engel değildir.
         try { GuvenliYaz(Dosya(id), JsonSerializer.Serialize(yazi)); }
         catch (Exception h) when (h is IOException or UnauthorizedAccessException) { }

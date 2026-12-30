@@ -10,7 +10,7 @@ namespace DinimizIslam.Cekirdek;
 /// </summary>
 public static partial class SesArsivi
 {
-    public const int Kok = -10, Kitaplar = -11, TamIlmihal = -12, SualCevap = -20;
+    public const int Kok = -10, Kitaplar = -11, TamIlmihal = -12, AloBilgi = -13, SualCevap = -20;
     /// <summary>Sitede sesli yayınların listelendiği konu.</summary>
     public const int SitedekiKonu = 13608;
 
@@ -48,6 +48,7 @@ public static partial class SesArsivi
         {
             "/hakikatkitabevi/dinle.asp" or "/hakikatkitabevi/indir.asp" => Kitaplar,
             "/butunsesler.asp" => SualCevap,
+            "/kaynakeserler.asp" => EkBolum.Kaynaklar,
             "/butunsesleralt.asp" when no is { } k => SualNo(k),
             _ when Ayristirici.YerelSayfa(u) is { } y => YaziKonusu(y.Id),
             _ => null
@@ -60,6 +61,7 @@ public static partial class SesArsivi
         SitedekiKonu => Kok,
         13612 => Kitaplar,
         13621 => SualCevap,
+        13795 => EkBolum.Kaynaklar,
         14956 or 13609 or 13610 or 13611 or 13613 or 13618 or 13622 or 13623 or 13624 => -id,
         _ => null
     };

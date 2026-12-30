@@ -147,7 +147,7 @@ public static partial class Ayristirici
         }
     }
 
-    private static List<Baglanti> Baglantilar(IElement icerik)
+    internal static List<Baglanti> Baglantilar(IElement icerik)
     {
         var sonuc = new List<Baglanti>();
         foreach (var e in icerik.QuerySelectorAll("a[href], iframe[src], audio[src], source[src]"))

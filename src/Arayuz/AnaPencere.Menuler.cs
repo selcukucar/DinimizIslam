@@ -21,7 +21,7 @@ public partial class AnaPencere
 
     private static string AdresiNe(Oge o) => o.Tur switch
     {
-        OgeTuru.Yazi => $"{Ayristirici.Kok}detay.asp?Aid={o.Id}",
+        OgeTuru.Yazi => EkBolum.Adres(o.Id),
         OgeTuru.Konu => $"{Ayristirici.Kok}detay.asp?id={o.Id}",
         _ => o.Adres!
     };
@@ -79,7 +79,7 @@ public partial class AnaPencere
         if (o.Tur == OgeTuru.Konu && _dizin.Konular.ContainsKey(o.Id)) { SesEkle(m, o.Id); KonuIndirEkle(m, o.Id); }
         if (_listeTuru is ListeTuru.Sik or ListeTuru.Gecmis or ListeTuru.YerImi or ListeTuru.Indirilen or ListeTuru.Kendi)
             Ekle(m, _listeTuru == ListeTuru.Indirilen ? "İndirilen sesleri si_l…" : "_Listeden çıkar", SeciliyiCikar, "Delete");
-        if (o.Id < 0) return;
+        if (o is { Id: < 0, Tur: OgeTuru.Konu }) return;
         m.Items.Add(new Separator());
         AdresEkle(m, o);
     }

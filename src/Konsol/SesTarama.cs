@@ -78,11 +78,16 @@ internal static class SesTarama
         var kok = new List<Oge> { kitaplar, sual, new(OgeTuru.Konu, 4188, "Kur’an-ı kerim (Sesli ve Yazılı)"),
             new(OgeTuru.Konu, 4443, "Kur’an-ı kerim tefsiri"), new(OgeTuru.Konu, 15016, "Elifba dersleri") };
         var liste = Ayristirici.Konu((await Al($"detay.asp?id={SesArsivi.SitedekiKonu}")).Source.Text, "sesli yayınlar");
+        var kaset = await Al("https://www.hakikatkitabevi.com/turkce/kaset.htm");
+        List<Oge> Kasetler(string parca) => kaset.QuerySelectorAll("a[href]").Where(a => a.GetAttribute("href")!.Contains(parca, StringComparison.OrdinalIgnoreCase))
+            .Select(a => new Oge(OgeTuru.Dis, 0, Ayristirici.Temizle(a.TextContent), new Uri(new Uri("https://www.hakikatkitabevi.com/turkce/"), a.GetAttribute("href")!).AbsoluteUri))
+            .Where(o => o.Ses && o.Baslik.Length > 0).ToList();
+        kok.Add(Koy(SesArsivi.AloBilgi, "Alo Bilgi", Kasetler("/AloBilgi")));
         foreach (var o in liste.Ogeler.Where(o => o.Tur == OgeTuru.Yazi && o.Id is not (13612 or 13621 or 13617)))
         {
             var y = Ayristirici.Yazi((await Al($"detay.asp?Aid={o.Id}")).Source.Text, o.Id, o.Baslik);
             var sesler = y.Baglantilar.Where(b => b.Tur == BaglantiTuru.Ses).ToList();
-            kok.Add(sesler.Count > 1 ? Koy(-o.Id, o.Baslik, sesler.Select(b => Ses(b.Metin, b.Adres))) : o);
+            kok.Add(sesler.Count > 1 ? Koy(-o.Id, o.Baslik, [.. sesler.Select(b => Ses(b.Metin, b.Adres)), .. o.Id == 13609 ? Kasetler("/AhGurbet") : []]) : o);
         }
         Koy(SesArsivi.Kok, "Sesli Yayınlar", kok);
         return d;

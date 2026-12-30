@@ -910,3 +910,63 @@ public class GuncellemeTestleri
     [Fact]
     public void Eksik_haneli_surum_ayni_sayilir() => Assert.Equal(Guncelleme.Uclu(new(1, 0)), Guncelleme.Uclu(new(1, 0, 0, 0)));
 }
+
+public sealed class EkBolumTestleri : IDisposable
+{
+    private readonly string _klasor = Path.Combine(Path.GetTempPath(), "di-ek-" + Guid.NewGuid().ToString("N"));
+    public void Dispose() { if (Directory.Exists(_klasor)) Directory.Delete(_klasor, true); }
+
+    private sealed class Site : HttpMessageHandler
+    {
+        public string? Sayfa;
+        public string? Istek;
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken c)
+        {
+            Istek = r.RequestUri!.AbsoluteUri;
+            return Sayfa is null ? throw new HttpRequestException() : Task.FromResult(new HttpResponseMessage { Content = new StringContent(Sayfa) });
+        }
+    }
+
+    [Fact]
+    public void Menude_olmayan_sayfalar_dizine_bir_kez_girer()
+    {
+        var d = new Dizin { Kokler = [6], Konular = { [6] = new(6, "Sünnet", [new(OgeTuru.Yazi, 2723, "Sünnet nedir?"), new(OgeTuru.Yazi, 1, "Son")]) } };
+        for (int i = 0; i < 2; i++) EkBolum.Ekle(d, new(2026, 12, 30));
+        Assert.Equal([6, EkBolum.Kok], d.Kokler);
+        Assert.Equal([2723, 2731, 1], d.Konular[6].Ogeler.Select(o => o.Id));
+        Assert.Equal(23, d.Konular[EkBolum.Kaynaklar].Ogeler.Count);
+        Assert.Equal(-20261230, d.Konular[EkBolum.Kok].Ogeler[0].Id);
+        Assert.All(d.Konular.Values.SelectMany(k => k.Ogeler).Where(o => o.Tur == OgeTuru.Konu), o => Assert.True(d.Konular.ContainsKey(o.Id)));
+        // Rastgele seçilen günün yazısı bu sayfalardan biri olmaz.
+        for (int i = 0; i < 40; i++) Assert.True(YeniYazilar.GununYazisi(d, new DateOnly(2026, 1, 1).AddDays(i), new HashSet<int>())!.Id > 0);
+    }
+
+    [Fact]
+    public async Task Kaynak_eserler_sayfasi_okunur()
+    {
+        var site = new Site { Sayfa = "<table><tr><td class='metin-justify'><B>1 — ABDULAZİZ</B>: Hadis âlimidir.<BR><BR>2 — AHMED</td></tr></table>" };
+        var y = await new YaziDeposu(new SiteIstemcisi(site, 1), _klasor).YaziAl(-501);
+        Assert.Equal(("Kaynak eserler, A harfi", "1 — ABDULAZİZ: Hadis âlimidir.\n2 — AHMED"), (y.Baslik, y.Metin));
+        Assert.EndsWith("/kaynakeserler.asp?id=1", site.Istek);
+        Assert.Equal("https://dinimizislam.com/detay.asp?Aid=5", EkBolum.Adres(5));
+    }
+
+    [Fact]
+    public async Task Gunun_sohbeti_her_seferinde_siteden_alinir_gecmis_gun_kayittan_gelir()
+    {
+        var bugun = DateOnly.FromDateTime(DateTime.Now);
+        var (no, dun) = (EkBolum.SohbetNo(bugun), EkBolum.SohbetNo(bugun.AddDays(-1)));
+        var site = new Site { Sayfa = "<div id='konular'><p>İlk hâli</p></div>" };
+        var depo = new YaziDeposu(new SiteIstemcisi(site, 1), _klasor);
+        Assert.Equal("İlk hâli", (await depo.YaziAl(no)).Metin);
+        File.Copy(Path.Combine(_klasor, $"{no}.json"), Path.Combine(_klasor, $"{dun}.json"));
+        site.Sayfa = "<div id='konular'><p>Yeni hâli</p></div>";
+        Assert.Equal("Yeni hâli", (await depo.YaziAl(no)).Metin);
+        Assert.Equal("İlk hâli", (await depo.YaziAl(dun)).Metin);
+        await Assert.ThrowsAsync<SayfaYokException>(() => depo.YaziAl(EkBolum.SohbetNo(bugun.AddDays(-9))));
+        site.Sayfa = null;
+        Assert.Equal("Yeni hâli", (await depo.YaziAl(no)).Metin);
+        Assert.Null(EkBolum.SohbetGunu(-501));
+        Assert.Null(EkBolum.SohbetGunu(2731));
+    }
+}

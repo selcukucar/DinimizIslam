@@ -44,7 +44,7 @@ public sealed class YeniYazilar
     /// <summary>Gün boyunca aynı kalan, okunmamış bir yazı.</summary>
     public static Oge? GununYazisi(Dizin dizin, DateOnly gun, IReadOnlySet<int> okunan)
     {
-        var hepsi = Yazilar(dizin).DistinctBy(o => o.Id).OrderBy(o => o.Id).ToList();
+        var hepsi = Yazilar(dizin).Where(o => o.Id > 0).DistinctBy(o => o.Id).OrderBy(o => o.Id).ToList();
         if (hepsi.Count == 0) return null;
         // Okunanlar listeden atılmaz, atlanır; yoksa gün içinde okunan her yazı seçimi değiştirirdi.
         var r = new Random(gun.DayNumber);

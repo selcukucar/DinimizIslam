@@ -97,6 +97,12 @@ public static partial class Kilavuz
             Escape şehir listesine döner. Sağ tık menüsüyle günü ya da bütün imsakiyeyi kopyalayabilir, dosyaya kaydedebilir veya paylaşabilirsiniz.
             Sitede hangi yılın imsakiyesi varsa o gösterilir ve yılı söylenir. Bir kez açtığınız imsakiye internet yokken de açılır.
             """),
+        ("Günün Sohbeti ve site hakkında", """
+            Konular ağacının sonundadır; ağaçta End tuşuyla gidebilirsiniz.
+            Günün Sohbeti, sitenin her gün değiştirdiği kısa yazıdır. Açtığınız sohbetler kayıtlı kalır, sonraki günlerde Geçmiş listesinden yeniden okuyabilirsiniz.
+            Kaynak eserler ve yazarları, sitedeki yazılarda adı geçen kitapları ve âlimleri harf harf tanıtır.
+            Tarayıcıda açılan bölümlerde zekât, iskat ve feraiz hesaplamaları, dünya şehirlerinin namaz vakitleri, canlı radyo ve ansiklopediler vardır. Bunlar uygulamanın dışında, tarayıcınızda açılır.
+            """),
         ("Videolar", """
             {Videolar} konular ağacındaki Videolar konusuna gider.
             Altında üç sohbet programı vardır: Huzura Doğru, İslam ve Toplum, Gönül Pınarı. Ayrıca evliya filmleri ile sure ve dua videoları bulunur.
