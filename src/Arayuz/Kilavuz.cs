@@ -206,6 +206,17 @@ public static partial class Kilavuz
             Bir yazı listede yoksa konu listesini {Yenile} ile yenileyin.
             Çözemediğiniz bir sorunu Yardım menüsündeki “Sorun bildir” ile iletebilirsiniz. Sorunu yazıp “GitHub'da aç” düğmesine basın; bildirim tarayıcınızda doldurulmuş hâlde açılır, oradaki Create düğmesiyle gönderirsiniz. Bunun için ücretsiz bir GitHub hesabı gerekir ve bildirim herkese açık yayımlanır.
             Uygulama bildirime sürümünü, Windows sürümünü ve varsa son hatanın kaydını ekler. Eklenenleri aynı pencerede okuyabilirsiniz; Windows'taki adınız çıkarılır. Hesabınız yoksa “Bildirimi kopyala” ile alıp başka bir yoldan iletebilirsiniz.
+            """),
+        ("Sık sorulan sorular", """
+            # Uygulamayı kurmakla doğrudan çalıştırmak arasındaki fark nedir?
+            Uygulama iki durumda da aynıdır, bütün özellikleri çalışır.
+            Kurunca kalıcı bir klasöre kopyalanır; indirdiğiniz dosyayı sonra silebilirsiniz. İsterseniz Başlat menüsüne ve masaüstüne kısayol konur. Windows'un “Yüklü uygulamalar” listesinde görünür ve oradan kaldırılabilir.
+            Kurmadan kullanmak için dosyayı açmanız yeterlidir. USB bellekten de çalışır. Yalnız ayarlarınız ve yer imleriniz bellekte değil, kullandığınız bilgisayarda kalır.
+            Sonradan kurarsanız aynı bilgisayardaki ayarlarınız ve yer imleriniz korunur.
+            # Kurulu klasörde neden yalnız bir dosya var?
+            Eksik bir şey yoktur. Birçok program, parçalarını klasöre ayrı dosyalar olarak koyar. Dinimiz İslam'da konu listesi, kılavuz ve uygulamanın çalışması için gereken .NET tek dosyanın içindedir.
+            # Ayarlarım, yer imlerim ve indirdiğim yazılar nerede durur?
+            Kendi kullanıcı klasörünüzde: %LocalAppData%\DinimizIslam. Bu yüzden uygulama güncellenince ya da kaldırılınca silinmezler. Aynı bilgisayarda ayrı Windows hesabı kullanan herkesin ayarları da ayrıdır.
             """)
     ];
 
@@ -244,7 +255,7 @@ public static partial class Kilavuz
             """).ToString();
     }
 
-    /// <summary>Her bölüm ikinci düzey başlıktır; kısayol grupları üçüncü düzeydedir.</summary>
+    /// <summary>Her bölüm ikinci düzey başlıktır; kısayol grupları ve “# ” ile başlayan satırlar üçüncü düzeydedir.</summary>
     public static string Html(string surum)
     {
         static string K(string m) => WebUtility.HtmlEncode(m);
@@ -271,7 +282,7 @@ public static partial class Kilavuz
         for (int i = 0; i < bolumler.Count; i++)
         {
             sb.Append($"<h2 id=\"b{i + 1}\" tabindex=\"-1\">{K(bolumler[i].Baslik)}</h2>\n");
-            if (i < bolumler.Count - 1) { foreach (var s in Satirlar(bolumler[i].Metin)) sb.Append($"<p>{K(s)}</p>\n"); continue; }
+            if (i < bolumler.Count - 1) { foreach (var s in Satirlar(bolumler[i].Metin)) sb.Append(s.StartsWith("# ") ? $"<h3>{K(s[2..])}</h3>\n" : $"<p>{K(s)}</p>\n"); continue; }
             // Son bölüm kısayollardır: "tuş: iş" satırları liste, ötekiler grup başlığı olur.
             bool acik = false;
             foreach (var s in Satirlar(bolumler[i].Metin))

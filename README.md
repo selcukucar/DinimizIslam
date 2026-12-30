@@ -33,6 +33,26 @@ Sonraki sürümler uygulamanın içinden kurulur: Yardım menüsünden "Güncell
 
 Kullanım kılavuzu uygulamanın içindedir: F1. İlk açılışta beş adımlık kısa bir tanıtım önerilir.
 
+## Sık sorulan sorular
+
+### Uygulamayı kurmakla doğrudan çalıştırmak arasındaki fark nedir?
+
+Uygulama iki durumda da aynıdır, bütün özellikleri çalışır. Kurunca şunlar eklenir:
+
+- Uygulama kalıcı bir klasöre kopyalanır; indirdiğiniz dosyayı sonra silebilirsiniz.
+- İsterseniz Başlat menüsüne ve masaüstüne kısayol konur.
+- Windows'un "Yüklü uygulamalar" listesinde görünür ve oradan kaldırılabilir.
+
+Kurmadan kullanmak için dosyayı açmanız yeterlidir. USB bellekten de çalışır. Yalnız ayarlarınız ve yer imleriniz bellekte değil, kullandığınız bilgisayarda kalır. Sonradan kurarsanız aynı bilgisayardaki ayarlarınız ve yer imleriniz korunur.
+
+### Kurulu klasörde neden yalnız bir dosya var?
+
+Eksik bir şey yoktur. Birçok program, parçalarını klasöre ayrı dosyalar olarak koyar. Dinimiz İslam'da konu listesi, kılavuz ve uygulamanın çalışması için gereken .NET tek dosyanın içindedir.
+
+### Ayarlarım, yer imlerim ve indirdiğim yazılar nerede durur?
+
+Kendi kullanıcı klasörünüzde: `%LocalAppData%\DinimizIslam`. Bu yüzden uygulama güncellenince ya da kaldırılınca silinmezler. Aynı bilgisayarda ayrı Windows hesabı kullanan herkesin ayarları da ayrıdır.
+
 ## Sorun bildirme
 
 Uygulamanın Yardım menüsünden "Sorun bildir"i seçin ya da [buradan yazın](https://github.com/selcukucar/DinimizIslam/issues/new). Bildirimler herkese açıktır.
