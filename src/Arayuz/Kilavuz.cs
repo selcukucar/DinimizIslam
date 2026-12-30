@@ -97,6 +97,12 @@ public static partial class Kilavuz
             Escape şehir listesine döner. Sağ tık menüsüyle günü ya da bütün imsakiyeyi kopyalayabilir, dosyaya kaydedebilir veya paylaşabilirsiniz.
             Sitede hangi yılın imsakiyesi varsa o gösterilir ve yılı söylenir. Bir kez açtığınız imsakiye internet yokken de açılır.
             """),
+        ("Dini günler", """
+            {DiniGunler} kandilleri, bayramları ve öteki mübarek günleri tarih sırasıyla listeler. Bu yıl ile, sitede yayımlandıysa gelecek yıl birlikte gelir.
+            Sıradaki gün seçili açılır. Her satırda günün adı, tarihi, kaç gün kaldığı ve hicri tarihi okunur. Geçmiş günler yukarı oktadır.
+            Enter o günü anlatan yazıyı açar, Escape listeye döner.
+            Bir kez açtığınız liste internet yokken de açılır.
+            """),
         ("Günün Sohbeti ve site hakkında", """
             Konular ağacının sonundadır; ağaçta End tuşuyla gidebilirsiniz.
             Günün Sohbeti, sitenin her gün değiştirdiği kısa yazıdır. Açtığınız sohbetler kayıtlı kalır, sonraki günlerde Geçmiş listesinden yeniden okuyabilirsiniz.

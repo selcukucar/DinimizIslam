@@ -23,6 +23,7 @@ public static class Komutlar
         Videolar = Yap("_Videolar", "Ctrl+D9"),
         SesliYayinlar = Yap("Sesli yayı_nlar", "Ctrl+H"),
         Imsakiye = Yap("İmsaki_ye", "Ctrl+M"),
+        DiniGunler = Yap("Dini g_ünler", "Ctrl+N"),
         GununYazisi = Yap("_Günün yazısı", "Ctrl+G"),
         Devam = Yap("Kaldığım yerden _devam et", "Ctrl+R"),
         Geri = Yap("_Önceki yazıya dön", "Alt+Left"),
@@ -72,7 +73,7 @@ public static class Komutlar
     public static readonly (string Ad, RoutedUICommand[] Komutlar)[] Gruplar =
     [
         ("Arama", [Ara, IcerikAra, YazidaBul, SonrakiEslesme, OncekiEslesme]),
-        ("Gezinme", [Konular, Yazilar, Metin, SonrakiSual, OncekiSual, SikListe, Listelerim, Gecmis, YerImleri, YeniYazilar, IndirilenSesler, Videolar, SesliYayinlar, Imsakiye, GununYazisi, Devam, Geri, SonrakiBolum, OncekiBolum]),
+        ("Gezinme", [Konular, Yazilar, Metin, SonrakiSual, OncekiSual, SikListe, Listelerim, Gecmis, YerImleri, YeniYazilar, IndirilenSesler, Videolar, SesliYayinlar, Imsakiye, DiniGunler, GununYazisi, Devam, Geri, SonrakiBolum, OncekiBolum]),
         ("Yazı", [SikDegistir, ListeyeEkle, YerImiEkle, SonrakiYerImi, OncekiYerImi, Baglantilar, Kopyala, ParagrafKopyala, AdresKopyala, ResimKopyala, ResimKaydet, MetinKaydet, Paylas, SeciliAra, Tarayici, Buyut, Kucult]),
         ("Ses", [Oynat, SesDurdur, SesBilgi, SesGeri, SesIleri, SesOnceki, SesSonraki, SesBasa, ArtArda, Uyku, SesIndir, SesKis, SesAc, OkTuslari]),
         ("Uygulama", [Yenile, Ayarlar, Kilavuz, Kisayollar])

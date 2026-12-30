@@ -63,6 +63,7 @@
     <CommandBinding Command="{x:Static y:Komutlar.ArtArda}" Executed="ArtArda" />
     <CommandBinding Command="{x:Static y:Komutlar.SesliYayinlar}" Executed="SesliYayinlaraGit" />
     <CommandBinding Command="{x:Static y:Komutlar.Imsakiye}" Executed="ImsakiyeyeGit" />
+    <CommandBinding Command="{x:Static y:Komutlar.DiniGunler}" Executed="DiniGunleriGoster" />
     <CommandBinding Command="{x:Static y:Komutlar.OkTuslari}" Executed="OkTuslariDegistir" />
   </Window.CommandBindings>
   <DockPanel>
@@ -92,6 +93,7 @@
         <MenuItem Command="{x:Static y:Komutlar.Videolar}" />
         <MenuItem Command="{x:Static y:Komutlar.SesliYayinlar}" />
         <MenuItem Command="{x:Static y:Komutlar.Imsakiye}" />
+        <MenuItem Command="{x:Static y:Komutlar.DiniGunler}" />
         <MenuItem Command="{x:Static y:Komutlar.GununYazisi}" />
         <MenuItem Command="{x:Static y:Komutlar.Geri}" />
       </MenuItem>

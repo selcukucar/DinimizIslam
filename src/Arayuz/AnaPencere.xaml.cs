@@ -40,7 +40,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
     private ListeTuru _listeTuru;
     private string _sorgu = "";
 
-    private enum ListeTuru { Konu, Arama, Sik, Gecmis, YerImi, Yeni, Indirilen, Listeler, Kendi, Imsakiye }
+    private enum ListeTuru { Konu, Arama, Sik, Gecmis, YerImi, Yeni, Indirilen, Listeler, Kendi, Imsakiye, DiniGun }
 
     public AnaPencere()
     {

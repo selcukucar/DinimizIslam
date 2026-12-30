@@ -978,3 +978,32 @@ public sealed class EkBolumTestleri : IDisposable
         Assert.Null(EkBolum.SohbetGunu(2731));
     }
 }
+
+public class DiniGunTestleri
+{
+    private static readonly Yazi Takvim = new(15512, "2027 yılı dini günler ve geceler", "",
+        "Mirac Kandili\n4 Ocak 2027 Pazartesi\n26 Receb 1448\nKurban Bayramı 1. Günü\n16 Mayıs 2027 Pazar\n10 Zilhicce 1448\n"
+        + "Kurban Bayramı 2. Günü\n17 Mayıs 2027 Pazartesi\n11 Zilhicce 1448\nHicri Yılbaşı Gecesi\n5 / 6 Haziran 2027 Cumartesi / Pazar\n30 Zilhicce / 1 Muharrem 1448-1449\n"
+        + "Aşûre Gecesi\n31 Aralık 2027 / 1 Ocak 2028 Cuma / Cumartesi\n9 / 10 Muharrem 1449\nBilinmeyen gün\n30 Haziran / 1 Temmuz 2027 Çarşamba\n1 Safer 1449\nTerviye günü, Zilhicce'nin 8. günüdür.",
+        [new(BaglantiTuru.Yazi, "Mirac Kandili", "a", 2010), new(BaglantiTuru.Yazi, "Kurban Bayramı 1. Günü", "b", 14933), new(BaglantiTuru.Yazi, "Hicri Yılbaşı Gecesi", "c", 2012)]);
+
+    [Fact]
+    public void Takvim_gunlere_ayrilir()
+    {
+        var g = DiniGun.Coz(Takvim);
+        Assert.Equal([new(2027, 1, 4), new(2027, 5, 16), new(2027, 5, 17), new(2027, 6, 5), new(2027, 12, 31), new DateOnly(2027, 6, 30)], g.Select(x => x.Tarih));
+        Assert.Equal([2010, 14933, 14933, 2012, 15512, 15512], g.Select(x => x.Yazi));
+        Assert.Equal([false, false, false, true, true, true], g.Select(x => x.Gece));
+        Assert.Equal("4 Ocak 2027 Pazartesi, 5 gün kaldı, 26 Receb 1448", g[0].Aciklama(new(2026, 12, 30)));
+        Assert.Equal(("yarın", "bugün", "geride kaldı"), (g[0].Kalan(new(2027, 1, 3)), g[0].Kalan(new(2027, 1, 4)), g[0].Kalan(new(2027, 1, 5))));
+        Assert.Throws<YapiDegismisException>(() => DiniGun.Coz(Takvim with { Metin = "boş" }));
+    }
+
+    [Fact]
+    public void Yilin_takvimi_uygulamayla_gelen_dizinde_bulunur()
+    {
+        var d = new DizinServisi("yok").Yukle();
+        Assert.Equal((14960, 15512), (DiniGun.Takvim(d, 2026), DiniGun.Takvim(d, 2027)));
+        Assert.Null(DiniGun.Takvim(d, 2040));
+    }
+}

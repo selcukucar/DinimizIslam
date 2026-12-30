@@ -174,6 +174,41 @@ public partial class AnaPencere
         Bildir(_kullanici.OkTuslariSes ? "Çalan sesin listesinde ve yazısında ok tuşları sesi yönetecek." : "Ok tuşları ses çalarken de her yerde gezinecek.");
     }
 
+    // ---- Dini günler ----
+
+    /// <summary>Bu yılın ve sitede yayımlandıysa gelecek yılın günleri; sıradaki gün seçili gelir.</summary>
+    private async void DiniGunleriGoster(object s, RoutedEventArgs e)
+    {
+        var bugun = DateOnly.FromDateTime(DateTime.Now);
+        var takvimler = new[] { bugun.Year, bugun.Year + 1 }.Select(y => DiniGun.Takvim(_dizin, y)).OfType<int>().ToList();
+        if (takvimler.Count == 0) { Bildir($"Bu yılın takvimi konu listesinde yok.{Ipucu("Listeyi siteden yenilemek", Komutlar.Yenile)}"); return; }
+        _acilan?.Cancel();
+        var iptal = _acilan = new CancellationTokenSource();
+        Durum.Text = "Dini günler açılıyor…";
+        var haber = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        haber.Tick += (_, _) => { haber.Stop(); Bildir("Dini günler açılıyor…"); };
+        haber.Start();
+        try
+        {
+            var gunler = new List<DiniGun>();
+            Exception? hata = null;
+            foreach (int no in takvimler)
+                try { gunler.AddRange(DiniGun.Coz(await _yazilar.YaziAl(no, iptal.Token))); }
+                catch (Exception h) when (!iptal.IsCancellationRequested) { hata = h; }
+            if (iptal.IsCancellationRequested) return;
+            if (gunler.Count == 0) { Bildir(HataMetni(hata!)); return; }
+            gunler = [.. gunler.OrderBy(g => g.Tarih)];
+            ListeyiDoldur(gunler.Select(g => new Satir(new Oge(OgeTuru.Yazi, g.Yazi, g.Ad), g.Aciklama(bugun))), "Dini günler", ListeTuru.DiniGun);
+            int sira = gunler.FindIndex(g => g.Tarih >= bugun);
+            Liste.SelectedIndex = sira >= 0 ? sira : gunler.Count - 1;
+            Bildir((sira >= 0 ? "Sıradaki gün seçili. Enter o günün yazısını açar." : "Bu yılın günleri geride kaldı. Yeni takvim sitede yayımlanınca burada görünür.")
+                + (hata is null ? "" : " Takvimlerden biri açılamadı, liste eksik olabilir."));
+            ListeyeOdaklan();
+        }
+        catch (Exception h) { if (!iptal.IsCancellationRequested) Bildir(HataMetni(h)); }
+        finally { haber.Stop(); }
+    }
+
     // ---- İmsakiye ----
 
     private Imsakiye? _imsakiye;

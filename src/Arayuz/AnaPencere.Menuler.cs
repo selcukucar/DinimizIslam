@@ -59,6 +59,7 @@ public partial class AnaPencere
             return;
         }
         if (_listeTuru == ListeTuru.Imsakiye) { ImsakiyeMenusu(m, r); return; }
+        if (_listeTuru == ListeTuru.DiniGun) Ekle(m, "_Günü kopyala", () => Panoya(() => Clipboard.SetText(r.Okunus), "Kopyalandı."));
         Ekle(m, o.Tur == OgeTuru.Konu ? "Konuya _git" : o.Video || o.Ses ? "_Oynat" : "_Aç", SeciliyiAc, "Enter");
         if (Sesli(o)) Ekle(m, "_Buradan başlayarak sesleri art arda çal", ListeyiCal, Komutlar.Tusu(Komutlar.ArtArda));
         if (_sesIndirme is not null && (o.Ses || o.Tur == OgeTuru.Konu)) Ekle(m, "Ses indirmeyi dur_dur", () => _sesIndirme?.Cancel(), Komutlar.Tusu(Komutlar.SesIndir));
