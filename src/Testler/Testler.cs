@@ -1036,3 +1036,66 @@ public class SorunBildirimiTestleri
         Assert.InRange(SorunBildirimi.Baslik(string.Concat(Enumerable.Repeat("kelime ", 40))).Length, 40, 81);
     }
 }
+
+public sealed class GuncellemeIndirmeTestleri : IDisposable
+{
+    private readonly string _klasor = Directory.CreateTempSubdirectory("dinimiz-guncelleme-").FullName;
+    private static readonly byte[] Icerik = [.. Enumerable.Range(0, 300_000).Select(i => (byte)(i * 7))];
+    private static readonly string Ozet = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Icerik)).ToLowerInvariant();
+    public void Dispose() => Directory.Delete(_klasor, true);
+
+    private sealed class Sunucu(Func<string, int, HttpResponseMessage> yanit) : HttpMessageHandler
+    {
+        public int Sayi;
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage i, CancellationToken c) => Task.FromResult(yanit(i.RequestUri!.AbsoluteUri, ++Sayi));
+    }
+
+    private static HttpResponseMessage Dosya(byte[] b) => new(HttpStatusCode.OK) { Content = new ByteArrayContent(b) };
+    private static Task<GuncelDosya> Bul(string json) => new Guncelleme(new Sunucu((_, _) => new(HttpStatusCode.OK) { Content = new StringContent(json) })).Dosya(default);
+    private static string Json(string ad = "DinimizIslam.exe", string yer = Guncelleme.Proje, string ek = "") =>
+        $$"""{"tag_name":"v1.1.0","assets":[{"name":"{{ad}}","size":300000,"digest":"sha256:{{Ozet}}{{ek}}","browser_download_url":"{{yer}}/releases/download/v1.1.0/DinimizIslam.exe"}]}""";
+
+    [Fact]
+    public async Task Yalniz_projenin_ozeti_bilinen_dosyasi_kabul_edilir()
+    {
+        Assert.Equal(new GuncelDosya(new(1, 1, 0), new(Guncelleme.Proje + "/releases/download/v1.1.0/DinimizIslam.exe"), 300000, Ozet), await Bul(Json()));
+        foreach (var j in new[] { Json(ad: "baska.exe"), Json(yer: "https://baska.com"), Json(ek: "00"), "{}", "bozuk", """{"tag_name":"v1","assets":[]}""", """{"tag_name":"v1.1","assets":[{"name":"DinimizIslam.exe","digest":null}]}""" })
+            await Assert.ThrowsAsync<InvalidDataException>(() => Bul(j));
+    }
+
+    [Fact]
+    public async Task Dosya_dogrulanir_kopunca_yeniden_denenir_ikinci_kez_inmez()
+    {
+        var (hedef, d) = (Path.Combine(_klasor, "yeni", "a.exe"), new GuncelDosya(new(1, 1, 0), new("https://ornek.test/a"), Icerik.Length, Ozet));
+        var s = new Sunucu((_, n) => n == 1 ? new(HttpStatusCode.BadGateway) : Dosya(n == 2 ? Icerik[..1000] : Icerik));
+        var yuzdeler = new List<int>();
+        await new Guncelleme(s) { TekrarMs = 1 }.Indir(d, hedef, yuzdeler.Add, default);
+        Assert.Equal((3, 100), (s.Sayi, yuzdeler[^1]));
+        Assert.Equal(Icerik, File.ReadAllBytes(hedef));
+        await new Guncelleme(s).Indir(d, hedef, null, default);
+        Assert.Equal(3, s.Sayi);
+        Assert.Single(Directory.GetFiles(Path.GetDirectoryName(hedef)!));
+
+        File.Delete(hedef);
+        foreach (var bozuk in new[] { [.. Icerik.Reverse()], Icerik.Append((byte)1).ToArray() })
+            await Assert.ThrowsAsync<InvalidDataException>(() => new Guncelleme(new Sunucu((_, _) => Dosya(bozuk))) { TekrarMs = 1 }.Indir(d, hedef, null, default));
+        await Assert.ThrowsAsync<HttpRequestException>(() => new Guncelleme(new Sunucu((_, _) => Dosya(Icerik[..5]))) { TekrarMs = 1 }.Indir(d, hedef, null, default));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new Guncelleme(new Sunucu((_, _) => Dosya(Icerik))).Indir(d, hedef, null, new(true)));
+        Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(hedef)!));
+    }
+
+    [Fact]
+    public void Dosyanin_yerine_yenisi_gecer()
+    {
+        var k = new DinimizIslam.Arayuz.Kurulum(_klasor);
+        var (yeni, hedef) = (Path.Combine(_klasor, "yeni.exe"), Path.Combine(_klasor, "Program", "Adı değişmiş.exe"));
+        File.WriteAllText(yeni, "yeni");
+        Assert.Equal(DinimizIslam.Arayuz.KurulumSonucu.Yazilamadi, k.Guncelle(yeni, hedef, "1.1"));
+        Directory.CreateDirectory(Path.GetDirectoryName(hedef)!);
+        File.WriteAllText(hedef, "eski");
+        Assert.False(k.GuncellemekIcinIzinGerek(hedef));
+        Assert.Equal(DinimizIslam.Arayuz.KurulumSonucu.Tamam, k.Guncelle(yeni, hedef, "1.1"));
+        Assert.Equal("yeni", File.ReadAllText(hedef));
+        Assert.Single(Directory.GetFiles(Path.GetDirectoryName(hedef)!));
+    }
+}

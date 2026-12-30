@@ -125,6 +125,37 @@ public sealed class Kurulum
         a.SetValue("EstimatedSize", (int)(new FileInfo(hedef).Length / 1024));
     });
 
+    /// <summary>Bu dosyanın yerine yenisini koymak için yönetici izni gerekir mi?</summary>
+    public bool GuncellemekIcinIzinGerek(string hedef) => !Yonetici && !Yazilabilir(Path.GetDirectoryName(hedef)!);
+
+    /// <summary>Çalışan uygulamanın dosyasını yenisiyle değiştirir. Kurulu olansa Windows'taki sürüm bilgisi de yenilenir.</summary>
+    public KurulumSonucu Guncelle(string kaynak, string hedef, string surum)
+    {
+        if (!File.Exists(hedef)) return KurulumSonucu.Yazilamadi;
+        KurulumSonucu s;
+        // Kapanan uygulamanın dosyası birkaç saniye daha kilitli kalabilir.
+        for (int i = 0; ; i++, Thread.Sleep(500))
+        {
+            s = Dene(() =>
+            {
+                var gecici = hedef + ".yeni";
+                try { File.Copy(kaynak, gecici, true); File.Move(gecici, hedef, true); }
+                finally { File.Delete(gecici); }
+            });
+            if (s is not (KurulumSonucu.Acik or KurulumSonucu.IzinYok) || i >= 10) break;
+        }
+        if (s != KurulumSonucu.Tamam) return s;
+        // Dosya değişti; yalnızca kayıt yazılamadıysa güncelleme başarısız sayılmaz.
+        foreach (var k in new[] { _kisi, _herkes })
+            if (Ayni(Path.GetDirectoryName(hedef)!, k.Klasor)) Dene(() =>
+            {
+                using var a = k.Kok.CreateSubKey(k.Anahtar);
+                a.SetValue("DisplayVersion", surum);
+                a.SetValue("EstimatedSize", (int)(new FileInfo(hedef).Length / 1024));
+            });
+        return s;
+    }
+
     /// <summary>
     /// Bütün kullanıcılar için kurulduktan sonra bu kullanıcının eski kurulumunu siler. Klasörü elle silinmiş bir
     /// kurulumdan kalan, hiçbir şey açmayan kısayollar da gider.

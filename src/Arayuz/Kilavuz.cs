@@ -189,7 +189,9 @@ public static partial class Kilavuz
             """),
         ("Güncellemeler", """
             Uygulama açılırken yeni bir sürüm çıkıp çıkmadığına bakar ve çıktıysa haber verir. İstemezseniz Ayarlar'daki Genel sekmesinden kapatabilirsiniz.
-            Yardım menüsündeki “Güncellemeleri denetle” hemen bakar ve isterseniz indirme sayfasını tarayıcınızda açar. Uygulama kendiliğinden bir şey indirmez.
+            Yardım menüsündeki “Güncellemeleri denetle” hemen bakar. Yeni sürüm varsa “İndir” düğmesiyle uygulamanın içinde indirilir; bu sırada okumayı ve dinlemeyi sürdürebilirsiniz.
+            İnince kurulsun mu diye sorulur. “Kur” derseniz uygulama kapanır, yenilenir ve kendiliğinden açılır. Program Files klasörüne kurduysanız Windows yönetici izni ister. “Sonra” derseniz dosya saklanır ve yeniden indirilmez.
+            İndirmeyi durdurmak için “Güncellemeleri denetle”yi yeniden seçin. Uygulama siz onaylamadan bir şey indirmez ve kurmaz.
             """),
         ("Gizlilik", """
             Okuma geçmişiniz, yer imleriniz, notlarınız, sık kullanılanlarınız ve ayarlarınız yalnızca bu bilgisayarda durur, hiçbir yere gönderilmez.

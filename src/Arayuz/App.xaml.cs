@@ -40,12 +40,22 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _tek?.Dispose();
-        if (KapanincaAc is { } d) System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(d) { UseShellExecute = false, WorkingDirectory = System.IO.Path.GetDirectoryName(d) })?.Dispose();
+        if (KapanincaAc is { } d && !OturumKapaniyor) Baslat(System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(d, KapanincaArg) { UseShellExecute = false, WorkingDirectory = System.IO.Path.GetDirectoryName(d) }));
         base.OnExit(e);
+    }
+
+    /// <summary>Başlatılan uygulama kendi penceresini öne getirebilsin.</summary>
+    private static void Baslat(System.Diagnostics.Process? surec)
+    {
+        using (surec) if (surec is not null) TekPencere.OneGecebilir(surec.Id);
     }
 
     /// <summary>Kurulan uygulama; bu pencere kapanınca başlatılır.</summary>
     public string? KapanincaAc { get; set; }
+    public string[] KapanincaArg { get; set; } = [];
+
+    /// <summary>Uygulama az önce kendini güncelleyip yeniden açıldı.</summary>
+    public bool Guncellendi { get; private set; }
 
     /// <summary>Windows kapanıyor ya da oturum kapatılıyor; soru sorulmaz.</summary>
     public bool OturumKapaniyor { get; private set; }
@@ -54,6 +64,56 @@ public partial class App : Application
     {
         OturumKapaniyor = true;
         base.OnSessionEnding(e);
+    }
+
+    // ---- Güncelleme ----
+
+    /// <summary>İndirilen yeni sürümün durduğu dosya.</summary>
+    public static string YeniDosya => System.IO.Path.Combine(VeriKlasoru, "guncelleme", Kurulum.DosyaAdi);
+
+    /// <summary>İndirilmiş, kurulmayı bekleyen sürüm; yoksa boş.</summary>
+    public static Version? InenSurum => System.IO.File.Exists(YeniDosya)
+        && Version.TryParse(System.Diagnostics.FileVersionInfo.GetVersionInfo(YeniDosya).FileVersion, out var v) ? Guncelleme.Uclu(v) : null;
+
+    private static bool Suruyor(int surec)
+    {
+        try { using var p = System.Diagnostics.Process.GetProcessById(surec); return true; }
+        catch (ArgumentException) { return false; }
+    }
+
+    /// <summary>Yeni sürümün dosyası, eski uygulamanın kapanmasını bekleyip onun yerine geçer. Gerekirse yönetici izniyle çalışır.</summary>
+    private static async Task<KurulumSonucu> GuncellemeyiYap(string hedef, int eski)
+    {
+        for (int i = 0; Suruyor(eski); i++) { if (i > 300) return KurulumSonucu.Acik; await Task.Delay(200); }
+        return Kurulum.Varsayilan.Guncelle(Environment.ProcessPath!, hedef, Guncelleme.Yaz(typeof(App).Assembly.GetName().Version!));
+    }
+
+    /// <summary>
+    /// Dosyayı değiştiren süreç bitince uygulamayı açar. O süreç yönetici izniyle çalışmış olabilir; uygulama izinsiz açılsın diye bu ayrıdır.
+    /// Sonucu, izinli sürecin çıkış kodu her zaman okunamadığından, dosyanın sürümünden anlar.
+    /// </summary>
+    private static async Task GuncellemedenSonraAc(string hedef, int yapan)
+    {
+        while (Suruyor(yapan)) await Task.Delay(200);
+        static string? S(string d) => System.IO.File.Exists(d) ? System.Diagnostics.FileVersionInfo.GetVersionInfo(d).FileVersion : null;
+        bool oldu = S(hedef) == S(Environment.ProcessPath!);
+        if (!oldu) Soru.Bildir(null, "Güncelleme kurulamadı. Uygulamanın başka bir penceresi açık olabilir. Şimdi önceki sürüm açılacak; sonra yeniden deneyebilirsiniz.");
+        if (System.IO.File.Exists(hedef))
+            Baslat(System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(hedef, oldu ? ["--guncellendi"] : []) { UseShellExecute = false, WorkingDirectory = System.IO.Path.GetDirectoryName(hedef) }));
+    }
+
+    /// <summary>Kurulmuş güncellemenin indirilen dosyasını siler; kurulmayı bekleyen daha yeni sürüme dokunmaz.</summary>
+    private static async Task GuncellemeArtiginiSil()
+    {
+        for (int i = 0; i < 5 && System.IO.File.Exists(YeniDosya); i++)
+            try
+            {
+                if (InenSurum is { } v && v > Guncelleme.Uclu(typeof(App).Assembly.GetName().Version!)) return;
+                System.IO.File.Delete(YeniDosya);
+                System.IO.Directory.Delete(System.IO.Path.GetDirectoryName(YeniDosya)!);
+            }
+            // Bu uygulamayı açan süreç o sırada kapanıyor olabilir.
+            catch (Exception h) when (h is System.IO.IOException or UnauthorizedAccessException) { await Task.Delay(2000); }
     }
 
     // ---- Kaldırma ----
@@ -111,6 +171,9 @@ public partial class App : Application
         {
             case "--kur-yap" when a.Length == 4:
                 return (int)k.Kur(Environment.ProcessPath!, Guncelleme.Yaz(typeof(App).Assembly.GetName().Version!), a[1], a[2] == "1", a[3] == "1", true);
+            case "--guncelle-yap" when a.Length == 3 && int.TryParse(a[2], out int eski): return (int)await GuncellemeyiYap(a[1], eski);
+            case "--guncelle-ac" when a.Length == 3 && int.TryParse(a[2], out int yapan): await GuncellemedenSonraAc(a[1], yapan); return 0;
+            case "--guncelle-yap" or "--guncelle-ac" or "--kur-yap": return (int)KurulumSonucu.Yazilamadi;
             case "--kaldir-yap": return (int)k.Kaldir(true);
             default: await Kaldir(); return 0;
         }
@@ -124,7 +187,7 @@ public partial class App : Application
         // Bazı bilgisayarlarda ekran kartıyla çizimde pencere boş kalıyor; metin için yazılımla çizim yeterli.
         RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
         DispatcherUnhandledException += Beklenmeyen;
-        if (e.Args is ["--kaldir" or "--kaldir-yap" or "--kur-yap", ..])
+        if (e.Args is ["--kaldir" or "--kaldir-yap" or "--kur-yap" or "--guncelle-yap" or "--guncelle-ac", ..])
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown; // Arka arkaya pencereler açılır; ilki kapanınca bitmesin.
             Shutdown(await Komut(e.Args));
@@ -175,6 +238,8 @@ public partial class App : Application
                 if (o is System.Windows.Controls.ListBoxItem { IsSelected: false } satir and not System.Windows.Controls.ComboBoxItem) satir.IsSelected = true;
             }));
         base.OnStartup(e);
+        Guncellendi = e.Args is ["--guncellendi"];
+        _ = Task.Run(GuncellemeArtiginiSil);
         new AnaPencere().Show();
     }
 

@@ -27,7 +27,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
     private Kullanici _kullanici;
     private readonly IcerikArama _icerik;
     private readonly SesOynatici _ses;
-    private CancellationTokenSource? _indirme, _sesIndirme;
+    private CancellationTokenSource? _indirme, _sesIndirme, _guncelIndirme;
     private readonly SesDeposu _sesler;
     private readonly YeniYazilar _yeniler;
     private readonly ImsakiyeDeposu _imsakiyeler;
@@ -83,14 +83,16 @@ public partial class AnaPencere : Window, IVeriIslemleri
             AgacaOdaklan();
             if (ilkAcilis) { Dispatcher.BeginInvoke(DispatcherPriority.Background, TanitimOner); return; }
             // Ağaca odaklanma sıraya girer; yazı ondan sonra açılmalı ki odak metinde kalsın.
+            var guncellendi = ((App)Application.Current).Guncellendi ? $"Uygulama {Surum} sürümüne güncellendi. " : "";
             if (_kullanici.AcilistaDevam && _kullanici.Gecmis.FirstOrDefault() is { } g)
                 Dispatcher.BeginInvoke(DispatcherPriority.Background, () => _ = YaziAc(g.Id, g.Konum));
             else if (_kullanici.GununYazisiHaberi && GununYazisi() is { } o)
-                Dispatcher.BeginInvoke(DispatcherPriority.Background, () => Bildir($"Günün yazısı: {o.Baslik}.{Ipucu("Açmak", Komutlar.GununYazisi)}"));
+                Dispatcher.BeginInvoke(DispatcherPriority.Background, () => Bildir($"{guncellendi}Günün yazısı: {o.Baslik}.{Ipucu("Açmak", Komutlar.GununYazisi)}"));
+            else if (guncellendi.Length > 0) Dispatcher.BeginInvoke(DispatcherPriority.Background, () => Bildir(guncellendi.Trim()));
             if (_kullanici.YeniYaziDenetimi || _kullanici.SurumDenetimi) _ = AcilistaYenilereBak();
         };
         Closing += Kapaniyor;
-        Closed += (_, _) => { _indirme?.Cancel(); _sesIndirme?.Cancel(); _kapanis.Cancel(); _acilan?.Cancel(); _siraArama?.Cancel(); };
+        Closed += (_, _) => { _indirme?.Cancel(); _sesIndirme?.Cancel(); _guncelIndirme?.Cancel(); _kapanis.Cancel(); _acilan?.Cancel(); _siraArama?.Cancel(); };
     }
 
     private bool _indirmeBirakildi;
@@ -118,7 +120,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
     }
 
     /// <summary>İndirme sürerken bilgisayar kendiliğinden uykuya geçip indirmeyi koparmasın.</summary>
-    private void UyanikTut() => SetThreadExecutionState((_sesIndirme ?? _indirme) is null ? 0x80000000 : 0x80000001);
+    private void UyanikTut() => SetThreadExecutionState((_sesIndirme ?? _indirme ?? _guncelIndirme) is null ? 0x80000000 : 0x80000001);
 
     [DllImport("kernel32.dll")] private static extern uint SetThreadExecutionState(uint durum);
 
@@ -667,7 +669,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
         int n = _kullanici.YeniYaziDenetimi ? await YenilereBak() : 0;
         var l = new List<string>();
         if (n > 0) l.Add($"Sitede {n} yeni yazı var.{Ipucu("Görmek", Komutlar.YeniYazilar)}");
-        try { if (await surum is { } y) l.Add($"Uygulamanın {Guncelleme.Yaz(y)} sürümü çıktı. İndirmek için Yardım menüsünden “Güncellemeleri denetle”yi seçin."); }
+        try { if (await surum is { } y) l.Add($"Uygulamanın {Guncelleme.Yaz(y)} sürümü çıktı. Kurmak için Yardım menüsünden “Güncellemeleri denetle”yi seçin."); }
         catch (Exception h) when (h is HttpRequestException or OperationCanceledException) { } // Açılışta sessiz kalınır.
         if (l.Count > 0 && !_kapanis.IsCancellationRequested) Bildir(string.Join(" ", l));
     }
@@ -676,17 +678,97 @@ public partial class AnaPencere : Window, IVeriIslemleri
     private async Task<Version?> YeniSurum() =>
         await new Guncelleme().SonSurum(_kapanis.Token) is { } y && y > Guncelleme.Uclu(typeof(App).Assembly.GetName().Version!) ? y : null;
 
+    private int _guncelYuzde;
+
     private async void GuncellemeleriDenetle(object s, RoutedEventArgs e)
     {
+        if (_guncelIndirme is { } suren)
+        {
+            if (Soru.Sor(this, $"Güncelleme indiriliyor, yüzde {_guncelYuzde} tamam. İndirme durdurulsun mu?", "_Durdur", "_Sürdür")) suren.Cancel();
+            return;
+        }
         Bildir("Güncellemelere bakılıyor…");
         try
         {
             if (await YeniSurum() is not { } y) { Bildir($"Yeni sürüm yok. Kullandığınız sürüm: {Surum}."); return; }
             Durum.Text = $"Yeni sürüm: {Guncelleme.Yaz(y)}";
-            if (Soru.Sor(this, $"{Guncelleme.Yaz(y)} sürümü çıktı. Kullandığınız sürüm: {Surum}. İndirme sayfası tarayıcınızda açılsın mı?", varsayilanEvet: true)) Tarayici(Guncelleme.IndirmeSayfasi);
+            // Daha önce inip “Sonra” denmişse yeniden indirme sorusu sorulmaz; dosya doğrulanıp doğrudan kurma sorusuna geçilir.
+            if (App.InenSurum == y || Soru.Sor(this, $"{Guncelleme.Yaz(y)} sürümü çıktı. Kullandığınız sürüm: {Surum}. İndirilsin mi? İnerken uygulamayı kullanmayı sürdürebilirsiniz.", "_İndir", "_Şimdi değil", true)) await GuncellemeyiIndir();
         }
         catch (Exception h) when (h is HttpRequestException or OperationCanceledException)
         { if (!_kapanis.IsCancellationRequested) Bildir("Güncellemelere bakılamadı. İnternet bağlantınızı denetleyin."); }
+    }
+
+    private async Task GuncellemeyiIndir()
+    {
+        if (_guncelIndirme is not null) return;
+        var iptal = _guncelIndirme = CancellationTokenSource.CreateLinkedTokenSource(_kapanis.Token);
+        _guncelYuzde = 0;
+        UyanikTut();
+        if (App.InenSurum is null) Bildir("Güncelleme indiriliyor.");
+        GuncelDosya dosya;
+        try
+        {
+            var g = new Guncelleme();
+            dosya = await g.Dosya(iptal.Token);
+            var ilerleme = new Progress<int>(y =>
+            {
+                if (_guncelIndirme != iptal || iptal.IsCancellationRequested || y <= _guncelYuzde) return;
+                bool soyle = y / 25 > _guncelYuzde / 25 && y < 100;
+                _guncelYuzde = y;
+                var m = $"Güncelleme indiriliyor: yüzde {y}.";
+                if (soyle) Bildir(m); else Durum.Text = m;
+            });
+            await Task.Run(() => g.Indir(dosya, App.YeniDosya, ((IProgress<int>)ilerleme).Report, iptal.Token), iptal.Token);
+        }
+        catch (OperationCanceledException) when (iptal.IsCancellationRequested)
+        {
+            if (!_kapanis.IsCancellationRequested) Bildir("Güncellemenin indirilmesi durduruldu.");
+            return;
+        }
+        catch (Exception h) when (h is HttpRequestException or OperationCanceledException or InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            Durum.Text = "Güncelleme indirilemedi.";
+            await AcikPencereyiBekle();
+            if (!_kapanis.IsCancellationRequested && Soru.Sor(this, (h is InvalidDataException ? "İnen güncelleme doğrulanamadı, kurulmadı."
+                    : h is HttpRequestException or OperationCanceledException ? "Güncelleme indirilemedi. İnternet bağlantınızı denetleyin." : "Güncelleme bu bilgisayara kaydedilemedi. Diskte yer kalmamış olabilir.")
+                + " İndirme sayfası tarayıcınızda açılsın mı?")) Tarayici(Guncelleme.IndirmeSayfasi);
+            return;
+        }
+        finally { _guncelIndirme = null; UyanikTut(); }
+        Durum.Text = $"{Guncelleme.Yaz(dosya.Surum)} sürümü indirildi.";
+        await AcikPencereyiBekle();
+        if (!_kapanis.IsCancellationRequested) GuncellemeyiKur(dosya.Surum);
+    }
+
+    /// <summary>İndirme biterken açık olan ayar ya da soru penceresinin üstüne yeni soru gelmesin.</summary>
+    private async Task AcikPencereyiBekle()
+    {
+        while (!_kapanis.IsCancellationRequested && OwnedWindows.Count > 0) await Task.Delay(500);
+    }
+
+    private void GuncellemeyiKur(Version surum)
+    {
+        const string sonra = "Kurmak için Yardım menüsünden “Güncellemeleri denetle”yi seçin; dosya yeniden indirilmez.";
+        if ((_sesIndirme ?? _indirme) is not null) { Bildir($"Güncelleme indirildi, ama başka bir indirme sürüyor. O bitince kurabilirsiniz. {sonra}"); return; }
+        var hedef = Environment.ProcessPath!;
+        bool izin = Kurulum.Varsayilan.GuncellemekIcinIzinGerek(hedef);
+        if (!Soru.Sor(this, $"{Guncelleme.Yaz(surum)} sürümü indirildi. Kurulurken uygulama kapanır, sonra kendiliğinden açılır. Ayarlarınız ve yer imleriniz korunur."
+            + (izin ? " Windows yönetici izni isteyecek." : "") + " Şimdi kurulsun mu?", "_Kur", "_Sonra", true)) { Bildir(sonra); return; }
+        try
+        {
+            // İzin, pencere öndeyken istenir; arkadan istenirse Windows soruyu görev çubuğunda bekletiyor.
+            using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(App.YeniDosya, ["--guncelle-yap", hedef, Environment.ProcessId.ToString()])
+            { UseShellExecute = izin, Verb = izin ? "runas" : "", WorkingDirectory = Path.GetDirectoryName(App.YeniDosya) })!;
+            var uygulama = (App)Application.Current;
+            (uygulama.KapanincaAc, uygulama.KapanincaArg) = (App.YeniDosya, ["--guncelle-ac", hedef, p.Id.ToString()]);
+        }
+        catch (System.ComponentModel.Win32Exception h)
+        {
+            Bildir((h.NativeErrorCode == 1223 ? "Yönetici izni verilmedi. Güncelleme kurulmadı. " : "Güncelleme başlatılamadı. ") + sonra);
+            return;
+        }
+        Close();
     }
 
     private async void YenileriGoster(object s, RoutedEventArgs e)
