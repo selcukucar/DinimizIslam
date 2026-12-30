@@ -1007,3 +1007,32 @@ public class DiniGunTestleri
         Assert.Null(DiniGun.Takvim(d, 2040));
     }
 }
+
+public class SorunBildirimiTestleri
+{
+    [Fact]
+    public void Bildirimde_kullanicinin_adi_gorunmez()
+    {
+        var b = SorunBildirimi.Bilgiler("1.0.0", "10.0", "Hata: C:\\Users\\Ayşe\\AppData\\x.json\r\nAYŞE-PC", [("Ayşe", "(kullanıcı)"), ("C:\\Users\\Ayşe", "(klasör)"), ("AYŞE-PC", "(bilgisayar)")]);
+        Assert.Equal("Uygulama sürümü: 1.0.0\nWindows: 10.0\n\nSon hata kaydı:\nHata: (klasör)\\AppData\\x.json\n(bilgisayar)", b);
+        Assert.DoesNotContain("Son hata", SorunBildirimi.Bilgiler("1", "10", null, []));
+    }
+
+    [Fact]
+    public void Adres_doldurulmus_gelir_ve_sinirda_kalir()
+    {
+        var (adres, kesildi) = SorunBildirimi.Adres("Ses çalmıyor & donuyor\r\nİkinci satır #1", "Sürüm: 1");
+        Assert.False(kesildi);
+        Assert.StartsWith("https://github.com/selcukucar/DinimizIslam/issues/new?title=Ses%20%C3%A7alm%C4%B1yor%20%26%20donuyor&body=", adres);
+        Assert.EndsWith("Ses çalmıyor & donuyor\nİkinci satır #1\n\n```\nSürüm: 1\n```", Uri.UnescapeDataString(adres));
+
+        foreach (var (a, b) in new[] { ("kısa", new string('ş', 9000)), (new string('ğ', 4000), new string('ş', 9000)), (string.Concat(Enumerable.Repeat("😀", 2000)), "x") })
+        {
+            var u = SorunBildirimi.Adres(a, b);
+            Assert.True(u.Kesildi);
+            Assert.InRange(u.Adres.Length, 2000, 3900);
+            Assert.DoesNotContain('\uFFFD', Uri.UnescapeDataString(u.Adres));
+        }
+        Assert.InRange(SorunBildirimi.Baslik(string.Concat(Enumerable.Repeat("kelime ", 40))).Length, 40, 81);
+    }
+}

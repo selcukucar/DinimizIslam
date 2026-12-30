@@ -1130,6 +1130,16 @@ public partial class AnaPencere : Window, IVeriIslemleri
         if (_kullanici.YeniYaziDenetimi || _kullanici.SurumDenetimi) _ = AcilistaYenilereBak();
     }
 
+    private void SorunBildir(object s, RoutedEventArgs e)
+    {
+        var p = new SorunPenceresi(Surum) { Owner = this };
+        if (p.ShowDialog() != true) return;
+        const string aciliyor = "Bildirim tarayıcınızda açılıyor. Göndermek için sayfadaki Create düğmesine basın.";
+        if (p.Kesildi) Panoya(() => Clipboard.SetText(p.Tamami), aciliyor + " Uzun olduğu için sonu sığmadı; tamamı panoda, sayfadaki metnin yerine yapıştırabilirsiniz.");
+        else Bildir(aciliyor);
+        Tarayici(p.Adres);
+    }
+
     private void TanitimiAc(object s, RoutedEventArgs e)
     {
         new TanitimPenceresi { Owner = this }.ShowDialog();

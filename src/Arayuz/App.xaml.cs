@@ -21,7 +21,7 @@ public partial class App : Application
         try
         {
             System.IO.Directory.CreateDirectory(VeriKlasoru);
-            System.IO.File.WriteAllText(System.IO.Path.Combine(VeriKlasoru, "hata.txt"), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}\r\n{e.Exception}");
+            System.IO.File.WriteAllText(System.IO.Path.Combine(VeriKlasoru, "hata.txt"), $"{DateTime.Now:yyyy-MM-dd HH:mm:ss}, sürüm {Guncelleme.Yaz(typeof(App).Assembly.GetName().Version!)}\r\n{e.Exception}");
         }
         catch (Exception h) when (h is System.IO.IOException or UnauthorizedAccessException) { }
         if (++_hataSayisi > 3) return;
@@ -33,7 +33,7 @@ public partial class App : Application
             Shutdown(1);
             return;
         }
-        MessageBox.Show($"Beklenmeyen bir hata oluştu, son işlem tamamlanamamış olabilir. Uygulamayı kullanmaya devam edebilirsiniz.\n\n{e.Exception.Message}",
+        MessageBox.Show($"Beklenmeyen bir hata oluştu, son işlem tamamlanamamış olabilir. Uygulamayı kullanmaya devam edebilirsiniz. Yardım menüsündeki Sorun bildir ile bize yazabilirsiniz.\n\n{e.Exception.Message}",
             "Dinimiz İslam", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 

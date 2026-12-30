@@ -202,6 +202,8 @@ public static partial class Kilavuz
             Yazıların içinde arama az sonuç veriyorsa bütün yazılar indirilmemiş olabilir.
             Ok tuşlarıyla listede gezinemiyorsanız o listeden bir ses çalıyor olabilir. Boşlukla duraklatın ya da {OkTuslari} ile okları gezinmeye ayırın.
             Bir yazı listede yoksa konu listesini {Yenile} ile yenileyin.
+            Çözemediğiniz bir sorunu Yardım menüsündeki “Sorun bildir” ile iletebilirsiniz. Sorunu yazıp “GitHub'da aç” düğmesine basın; bildirim tarayıcınızda doldurulmuş hâlde açılır, oradaki Create düğmesiyle gönderirsiniz. Bunun için ücretsiz bir GitHub hesabı gerekir ve bildirim herkese açık yayımlanır.
+            Uygulama bildirime sürümünü, Windows sürümünü ve varsa son hatanın kaydını ekler. Eklenenleri aynı pencerede okuyabilirsiniz; Windows'taki adınız çıkarılır. Hesabınız yoksa “Bildirimi kopyala” ile alıp başka bir yoldan iletebilirsiniz.
             """)
     ];
 
