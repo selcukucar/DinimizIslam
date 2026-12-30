@@ -8,7 +8,7 @@
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
     <AssemblyName>DinimizIslam</AssemblyName>
     <RootNamespace>DinimizIslam.Arayuz</RootNamespace>
-    <Version>0.9.7</Version>
+    <Version>1.0.0</Version>
     <Authors>Selçuk Uçar</Authors>
     <Copyright>© 2026 Selçuk Uçar</Copyright>
     <Product>Dinimiz İslam</Product>

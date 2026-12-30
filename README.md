@@ -22,12 +22,18 @@ Uygulama dijital olarak imzalı olmadığından Windows ilk açılışta "Window
 - Sesleri ve videoları uygulamanın içinde, kaldığı yerden ya da art arda çalma
 - Sesli kitaplar (Tam İlmihâl, İslâm Ahlâkı ve ötekiler), sesli dini konular, soru ve cevaplar
 - 81 il için satır satır okunan imsakiye
+- Kandiller, bayramlar ve öteki mübarek günler; sıradakine kaç gün kaldığı
+- Her gün değişen Günün Sohbeti
 - 2016'dan bugüne Huzura Doğru, İslam ve Toplum, Gönül Pınarı arşivi
 - Yer imleri, notlar, sık kullanılanlar ve kendi listeleriniz
 - Yazıları ve sesleri internetsiz kullanmak için indirme
 - Değiştirilebilen kısayollar
 
-Kullanım kılavuzu uygulamanın içindedir: F1.
+Kullanım kılavuzu uygulamanın içindedir: F1. İlk açılışta beş adımlık kısa bir tanıtım önerilir.
+
+## Sorun bildirme
+
+Uygulamanın Yardım menüsünden "Sorun bildir"i seçin ya da [buradan yazın](https://github.com/selcukucar/DinimizIslam/issues/new). Bildirimler herkese açıktır.
 
 ## Gizlilik
 
@@ -39,7 +45,7 @@ Okuma geçmişi, yer imleri, notlar ve listeler yalnızca bilgisayarınızda, `%
 
 - `src/Cekirdek`: siteyi okuma, konu dizini, arama ve çevrimdışı kayıt
 - `src/Arayuz`: WPF arayüzü
-- `src/Konsol`: geliştirici aracı (`dizin <dosya>`, `sesler <dosya>`, `yazi <no>`)
+- `src/Konsol`: geliştirici aracı (`dizin <dosya>`, `sesler <dosya>`, `yazi <no>`, `denetle <klasör> <parça> <toplam>`)
 - `src/Testler`: otomatik testler
 
 Testler: `dotnet test src/Testler`
