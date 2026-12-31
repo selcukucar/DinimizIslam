@@ -3,7 +3,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Threading;
 
-namespace DinimizIslam.Arayuz;
+namespace IslamiBilgiler.Arayuz;
 
 /// <summary>Yeni kullanıcı için beş kısa adım. İlk açılışta bir kez önerilir, sonra Yardım menüsünden açılır.</summary>
 public sealed class TanitimPenceresi : Window

@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace DinimizIslam.Cekirdek;
+namespace IslamiBilgiler.Cekirdek;
 
 /// <summary>"Sual:" ile başlayan satırlar; sitedeki yazıların çoğu böyle bölünür.</summary>
 public static partial class Sualler

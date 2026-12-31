@@ -5,9 +5,9 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
-using DinimizIslam.Cekirdek;
+using IslamiBilgiler.Cekirdek;
 
-namespace DinimizIslam.Arayuz;
+namespace IslamiBilgiler.Arayuz;
 
 /// <summary>Sesli kitaplar ve seriler, çalan sesi yöneten ok tuşları, imsakiye.</summary>
 public partial class AnaPencere

@@ -1,8 +1,8 @@
-<Window x:Class="DinimizIslam.Arayuz.AnaPencere"
+<Window x:Class="IslamiBilgiler.Arayuz.AnaPencere"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:y="clr-namespace:DinimizIslam.Arayuz"
-        Title="Dinimiz İslam" Width="1200" Height="760" MinWidth="640" MinHeight="420"
+        xmlns:y="clr-namespace:IslamiBilgiler.Arayuz"
+        Title="İslami Bilgiler" Width="1200" Height="760" MinWidth="640" MinHeight="420"
         WindowStartupLocation="CenterScreen">
   <Window.CommandBindings>
     <CommandBinding Command="{x:Static y:Komutlar.Ara}" Executed="BaslikAramayaGit" />

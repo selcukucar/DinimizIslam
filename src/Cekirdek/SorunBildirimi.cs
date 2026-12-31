@@ -1,4 +1,4 @@
-namespace DinimizIslam.Cekirdek;
+namespace IslamiBilgiler.Cekirdek;
 
 /// <summary>Projenin GitHub sayfasında doldurulmuş hâlde açılan sorun bildirimi. Uygulama kendisi hiçbir şey göndermez.</summary>
 public static class SorunBildirimi

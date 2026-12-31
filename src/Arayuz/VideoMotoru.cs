@@ -4,11 +4,11 @@ using System.Text;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
-using DinimizIslam.Cekirdek;
+using IslamiBilgiler.Cekirdek;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 
-namespace DinimizIslam.Arayuz;
+namespace IslamiBilgiler.Arayuz;
 
 /// <summary>
 /// YouTube ve Vimeo videolarını kendi resmî oynatıcılarıyla çalar. Oynatıcı pencerede görünür ama klavye odağı almaz;

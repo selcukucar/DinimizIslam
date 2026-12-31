@@ -1,6 +1,6 @@
-using DinimizIslam.Cekirdek;
+using IslamiBilgiler.Cekirdek;
 
-namespace DinimizIslam.Arayuz;
+namespace IslamiBilgiler.Arayuz;
 
 /// <summary>Bir ses türünü çalan altyapı. Bütün üyeler arayüz iş parçacığında kullanılır.</summary>
 public interface ISesMotoru

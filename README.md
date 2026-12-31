@@ -1,4 +1,4 @@
-# Dinimiz İslam
+# İslami Bilgiler
 
 dinimizislam.com sitesindeki yazıları, sesleri ve videoları Windows'ta klavyeyle ve ekran okuyucuyla rahatça kullanmak için hazırlanmış masaüstü uygulaması.
 
@@ -8,8 +8,8 @@ Bu, resmî bir uygulama değildir. dinimizislam.com ya da TGRT FM tarafından ha
 
 ## İndirme
 
-1. [Son sürümün sayfasını](https://github.com/selcukucar/DinimizIslam/releases/latest) açın ve `DinimizIslam.exe` dosyasını indirin.
-2. Dosyayı açın. Uygulama kurulmadan çalışır; isterseniz Dosya menüsünden "Bu bilgisayara kur"u seçin. Klasörü ve kısayolları siz seçersiniz; varsayılan yer `C:\Program Files\Dinimiz İslam` klasörüdür.
+1. [Son sürümün sayfasını](https://github.com/selcukucar/IslamiBilgiler/releases/latest) açın ve `IslamiBilgiler.exe` dosyasını indirin.
+2. Dosyayı açın. Uygulama kurulmadan çalışır; isterseniz Dosya menüsünden "Bu bilgisayara kur"u seçin. Klasörü ve kısayolları siz seçersiniz; varsayılan yer `C:\Program Files\İslami Bilgiler` klasörüdür.
 
 Uygulama dijital olarak imzalı olmadığından Windows ilk açılışta "Windows bilgisayarınızı korudu" uyarısı gösterebilir. Dosyayı bu sayfadan indirdiyseniz "Ek bilgi"yi, sonra "Yine de çalıştır"ı seçin.
 
@@ -47,19 +47,19 @@ Kurmadan kullanmak için dosyayı açmanız yeterlidir. USB bellekten de çalı�
 
 ### Kurulu klasörde neden yalnız bir dosya var?
 
-Eksik bir şey yoktur. Birçok program, parçalarını klasöre ayrı dosyalar olarak koyar. Dinimiz İslam'da konu listesi, kılavuz ve uygulamanın çalışması için gereken .NET tek dosyanın içindedir.
+Eksik bir şey yoktur. Birçok program, parçalarını klasöre ayrı dosyalar olarak koyar. İslami Bilgiler'de konu listesi, kılavuz ve uygulamanın çalışması için gereken .NET tek dosyanın içindedir.
 
 ### Ayarlarım, yer imlerim ve indirdiğim yazılar nerede durur?
 
-Kendi kullanıcı klasörünüzde: `%LocalAppData%\DinimizIslam`. Bu yüzden uygulama güncellenince ya da kaldırılınca silinmezler. Aynı bilgisayarda ayrı Windows hesabı kullanan herkesin ayarları da ayrıdır.
+Kendi kullanıcı klasörünüzde: `%LocalAppData%\IslamiBilgiler`. Bu yüzden uygulama güncellenince ya da kaldırılınca silinmezler. Aynı bilgisayarda ayrı Windows hesabı kullanan herkesin ayarları da ayrıdır.
 
 ## Sorun bildirme
 
-Uygulamanın Yardım menüsünden "Sorun bildir"i seçin ya da [buradan yazın](https://github.com/selcukucar/DinimizIslam/issues/new). Bildirimler herkese açıktır.
+Uygulamanın Yardım menüsünden "Sorun bildir"i seçin ya da [buradan yazın](https://github.com/selcukucar/IslamiBilgiler/issues/new). Bildirimler herkese açıktır.
 
 ## Gizlilik
 
-Okuma geçmişi, yer imleri, notlar ve listeler yalnızca bilgisayarınızda, `%LocalAppData%\DinimizIslam` klasöründe durur.
+Okuma geçmişi, yer imleri, notlar ve listeler yalnızca bilgisayarınızda, `%LocalAppData%\IslamiBilgiler` klasöründe durur.
 
 ## Geliştiriciler için
 
@@ -81,4 +81,4 @@ Uygulamayla gelen konu dizinini yenileme:
 Ses listesini yenileme:
 `dotnet run --project src/Konsol -- sesler src/Cekirdek/Veri/sesler.json`
 
-Yeni sürüm: `src/Arayuz/DinimizIslam.Arayuz.csproj` içindeki sürümü artırın, `notlar/v<sürüm>.md` dosyasını yazın, sonra `v<sürüm>` etiketini gönderin. Gerisini GitHub yapar.
+Yeni sürüm: `src/Arayuz/IslamiBilgiler.Arayuz.csproj` içindeki sürümü artırın, `notlar/v<sürüm>.md` dosyasını yazın, sonra `v<sürüm>` etiketini gönderin. Gerisini GitHub yapar.

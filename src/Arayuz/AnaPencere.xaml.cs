@@ -7,9 +7,9 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
-using DinimizIslam.Cekirdek;
+using IslamiBilgiler.Cekirdek;
 
-namespace DinimizIslam.Arayuz;
+namespace IslamiBilgiler.Arayuz;
 
 public partial class AnaPencere : Window, IVeriIslemleri
 {
@@ -83,12 +83,12 @@ public partial class AnaPencere : Window, IVeriIslemleri
             AgacaOdaklan();
             if (ilkAcilis) { Dispatcher.BeginInvoke(DispatcherPriority.Background, TanitimOner); return; }
             // Ağaca odaklanma sıraya girer; yazı ondan sonra açılmalı ki odak metinde kalsın.
-            var guncellendi = ((App)Application.Current).Guncellendi ? $"Uygulama {Surum} sürümüne güncellendi. " : "";
+            var karsilama = ((App)Application.Current).Karsilama;
             if (_kullanici.AcilistaDevam && _kullanici.Gecmis.FirstOrDefault() is { } g)
                 Dispatcher.BeginInvoke(DispatcherPriority.Background, () => _ = YaziAc(g.Id, g.Konum));
             else if (_kullanici.GununYazisiHaberi && GununYazisi() is { } o)
-                Dispatcher.BeginInvoke(DispatcherPriority.Background, () => Bildir($"{guncellendi}Günün yazısı: {o.Baslik}.{Ipucu("Açmak", Komutlar.GununYazisi)}"));
-            else if (guncellendi.Length > 0) Dispatcher.BeginInvoke(DispatcherPriority.Background, () => Bildir(guncellendi.Trim()));
+                Dispatcher.BeginInvoke(DispatcherPriority.Background, () => Bildir($"{karsilama}Günün yazısı: {o.Baslik}.{Ipucu("Açmak", Komutlar.GununYazisi)}"));
+            else if (karsilama.Length > 0) Dispatcher.BeginInvoke(DispatcherPriority.Background, () => Bildir(karsilama.Trim()));
             if (_kullanici.YeniYaziDenetimi || _kullanici.SurumDenetimi) _ = AcilistaYenilereBak();
         };
         Closing += Kapaniyor;
@@ -946,7 +946,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
             _listeVideosu = false;
             YaziYolu.Text = yazi.KonuYolu.Length > 0 ? yazi.KonuYolu : "Yazı metni";
             YaziMetni.Text = yazi.Baslik + "\n" + yazi.Metin;
-            Title = $"{yazi.Baslik} - Dinimiz İslam";
+            Title = $"{yazi.Baslik} - İslami Bilgiler";
             if (imi is not null) konum = imi.Yer(YaziMetni.Text);
             List<int> yerler = sorgu is null ? [] : Sade.Yerler(YaziMetni.Text, sorgu);
             // Eşleşme varsa başlıktakine değil, metindeki ilkine git.
@@ -1206,7 +1206,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
     private void TanitimOner()
     {
         _kullanici.Kaydet(_kullaniciDosyasi);
-        if (Soru.Sor(this, "Dinimiz İslam'a hoş geldiniz. Uygulamayı kısaca tanımak ister misiniz? Beş kısa adım, istediğiniz an Escape ile çıkabilirsiniz.",
+        if (Soru.Sor(this, "İslami Bilgiler'e hoş geldiniz. Uygulamayı kısaca tanımak ister misiniz? Beş kısa adım, istediğiniz an Escape ile çıkabilirsiniz.",
             "_Tanıtımı başlat", "_Şimdi değil", true)) TanitimiAc(this, new());
         else AgacaOdaklan();
         if (_kullanici.YeniYaziDenetimi || _kullanici.SurumDenetimi) _ = AcilistaYenilereBak();
@@ -1312,7 +1312,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
     {
         Kullanici yeni;
         try { yeni = Kullanici.YedektenOku(dosya); }
-        catch (System.Text.Json.JsonException) { return (false, "Bu dosya Dinimiz İslam yedeği değil. Hiçbir şey değiştirilmedi."); }
+        catch (System.Text.Json.JsonException) { return (false, "Bu dosya İslami Bilgiler yedeği değil. Hiçbir şey değiştirilmedi."); }
         catch (Exception h) when (h is IOException or UnauthorizedAccessException) { return (false, "Dosya okunamadı. Hiçbir şey değiştirilmedi."); }
         _kullanici.Kaydet(_kullaniciDosyasi + ".onceki"); // Yanlış yedek seçilirse eldekiler kaybolmasın.
         _kullanici = yeni;
@@ -1324,11 +1324,11 @@ public partial class AnaPencere : Window, IVeriIslemleri
     }
 
     private void HakkindaGoster(object s, RoutedEventArgs e) => new MetinPenceresi("Hakkında", $"""
-        Dinimiz İslam
+        İslami Bilgiler
         Sürüm {Surum}
         Geliştiren: Selçuk Uçar
 
-        Dinimiz İslam, dinimizislam.com sitesindeki yazıları, sesleri, videoları ve imsakiyeyi Windows'ta klavyeyle ve ekran okuyucuyla rahatça kullanmak için hazırlanmış bir masaüstü uygulamasıdır.
+        İslami Bilgiler, dinimizislam.com sitesindeki yazıları, sesleri, videoları ve imsakiyeyi Windows'ta klavyeyle ve ekran okuyucuyla rahatça kullanmak için hazırlanmış bir masaüstü uygulamasıdır.
 
         Kaynak
         Yazılar dinimizislam.com sitesinden alınır ve değiştirilmeden gösterilir. Sohbet programlarının bölümleri TGRT FM'in yayın arşivinden, sesli kitaplar Hakîkat Kitâbevi'nin sitesinden açılır.

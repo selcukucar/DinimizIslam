@@ -1,7 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 
-namespace DinimizIslam.Cekirdek;
+namespace IslamiBilgiler.Cekirdek;
 
 /// <summary>Konu ağacını siteden çıkarır, kaydeder ve okur.</summary>
 public sealed class DizinServisi(string dosya)

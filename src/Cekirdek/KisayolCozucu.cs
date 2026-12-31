@@ -1,4 +1,4 @@
-namespace DinimizIslam.Cekirdek;
+namespace IslamiBilgiler.Cekirdek;
 
 /// <summary>Varsayılan kısayollarla kullanıcının seçtiklerini birleştirir. Kısayollar "Ctrl+Shift+F" biçimindedir.</summary>
 public static class KisayolCozucu

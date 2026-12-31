@@ -1,8 +1,8 @@
 using System.Runtime.CompilerServices;
 using System.Windows.Input;
-using DinimizIslam.Cekirdek;
+using IslamiBilgiler.Cekirdek;
 
-namespace DinimizIslam.Arayuz;
+namespace IslamiBilgiler.Arayuz;
 
 public static class Komutlar
 {

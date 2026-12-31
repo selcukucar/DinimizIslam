@@ -1,8 +1,8 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
-using DinimizIslam.Cekirdek;
+using IslamiBilgiler.Cekirdek;
 
-namespace DinimizIslam.Arayuz;
+namespace IslamiBilgiler.Arayuz;
 
 /// <summary>Konu ağacındaki bir dal. Alt dallar ancak açılınca oluşturulur.</summary>
 public sealed class KonuDugumu : INotifyPropertyChanged

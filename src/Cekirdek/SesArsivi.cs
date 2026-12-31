@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace DinimizIslam.Cekirdek;
+namespace IslamiBilgiler.Cekirdek;
 
 /// <summary>
 /// "Sesli Yayınlar" ana konusu: sesli kitaplar, sohbet ve hikâye serileri, sesli soru ve cevaplar. Listeler uygulamayla

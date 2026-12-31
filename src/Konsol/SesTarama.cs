@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
-using DinimizIslam.Cekirdek;
+using IslamiBilgiler.Cekirdek;
 
 /// <summary>Uygulamayla gelen ses listelerini (sesler.json) siteden çıkarır. Eksik ya da boş sayfa bulursa dosya yazmaz.</summary>
 internal static class SesTarama

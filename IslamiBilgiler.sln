@@ -7,19 +7,19 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{827E0CD3-B72
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Cekirdek", "Cekirdek", "{F641F3FB-C7CD-FC17-AE58-3B0EDAE09840}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DinimizIslam.Cekirdek", "src\Cekirdek\DinimizIslam.Cekirdek.csproj", "{C738DEF4-23C5-4AFE-A49F-E8082A77AC50}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IslamiBilgiler.Cekirdek", "src\Cekirdek\IslamiBilgiler.Cekirdek.csproj", "{C738DEF4-23C5-4AFE-A49F-E8082A77AC50}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Konsol", "Konsol", "{A9E7D245-A87D-1752-3E2B-4E97171153BB}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DinimizIslam.Konsol", "src\Konsol\DinimizIslam.Konsol.csproj", "{C71AF3DE-0CA1-4AC1-B841-DC181CEFB10A}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IslamiBilgiler.Konsol", "src\Konsol\IslamiBilgiler.Konsol.csproj", "{C71AF3DE-0CA1-4AC1-B841-DC181CEFB10A}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Testler", "Testler", "{CBEA950F-50BD-8ABD-D1A7-DE74CD464DF7}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DinimizIslam.Testler", "src\Testler\DinimizIslam.Testler.csproj", "{75A64079-9843-4F41-8D1D-4FDDF0D75706}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IslamiBilgiler.Testler", "src\Testler\IslamiBilgiler.Testler.csproj", "{75A64079-9843-4F41-8D1D-4FDDF0D75706}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Arayuz", "Arayuz", "{EB2E7A18-D91B-6EC4-FF7D-8C7649553F1D}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DinimizIslam.Arayuz", "src\Arayuz\DinimizIslam.Arayuz.csproj", "{93EA4A39-AC96-4F6E-BAFE-1B29D4CE03C3}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "IslamiBilgiler.Arayuz", "src\Arayuz\IslamiBilgiler.Arayuz.csproj", "{93EA4A39-AC96-4F6E-BAFE-1B29D4CE03C3}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

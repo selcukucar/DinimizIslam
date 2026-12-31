@@ -1,7 +1,7 @@
-using DinimizIslam.Arayuz;
+using IslamiBilgiler.Arayuz;
 using Microsoft.Win32;
 
-namespace DinimizIslam.Testler;
+namespace IslamiBilgiler.Testler;
 
 public class KurulumTestleri : IDisposable
 {
@@ -17,7 +17,7 @@ public class KurulumTestleri : IDisposable
 
     public void Dispose()
     {
-        Registry.CurrentUser.DeleteSubKeyTree($@"Software\DinimizIslamDeneme\{Path.GetFileName(_yer)}", false);
+        Registry.CurrentUser.DeleteSubKeyTree($@"Software\IslamiBilgilerDeneme\{Path.GetFileName(_yer)}", false);
         Directory.Delete(_yer, true);
     }
 
@@ -39,12 +39,12 @@ public class KurulumTestleri : IDisposable
     [Fact]
     public void Secenekler_uygulanir_ve_kaldirinca_iz_kalmaz()
     {
-        var d = Yol("Program", "Dinimiz İslam");
+        var d = Yol("Program", "İslami Bilgiler");
         Assert.Equal(KurulumSonucu.Tamam, Kur(d, masaustu: false));
         Assert.Equal(d, _k.Klasor);
-        Assert.True(File.Exists(Path.Combine(d, "DinimizIslam.exe")));
-        Assert.True(File.Exists(Yol("Kisi", "Baslat", "Dinimiz İslam.lnk")));
-        Assert.False(File.Exists(Yol("Kisi", "Masaustu", "Dinimiz İslam.lnk")));
+        Assert.True(File.Exists(Path.Combine(d, "IslamiBilgiler.exe")));
+        Assert.True(File.Exists(Yol("Kisi", "Baslat", "İslami Bilgiler.lnk")));
+        Assert.False(File.Exists(Yol("Kisi", "Masaustu", "İslami Bilgiler.lnk")));
 
         Assert.Equal(KurulumSonucu.Tamam, _k.Kaldir(false));
         Assert.Null(_k.Klasor);
@@ -69,7 +69,45 @@ public class KurulumTestleri : IDisposable
         // Aynı klasörde kapsam değişirse yeni dosya silinmez.
         Kur(c);
         _k.KisiselKurulumuSil(c);
-        Assert.True(File.Exists(Path.Combine(c, "DinimizIslam.exe")));
+        Assert.True(File.Exists(Path.Combine(c, "IslamiBilgiler.exe")));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Onceki_adiyla_kurulu_olan_yerini_yenisine_birakir(bool herkes)
+    {
+        var (kapsam, eski) = (herkes ? "Herkes" : "Kisi", Yol("Programlar", "Dinimiz İslam"));
+        Directory.CreateDirectory(eski);
+        File.WriteAllText(Path.Combine(eski, "DinimizIslam.exe"), "x");
+        var kisayol = Yol(kapsam, "Masaustu", "Dinimiz İslam.lnk");
+        File.WriteAllText(kisayol, "x");
+        using (var a = Registry.CurrentUser.CreateSubKey($@"Software\IslamiBilgilerDeneme\{Path.GetFileName(_yer)}\{kapsam}Eski")) a.SetValue("InstallLocation", eski);
+        Assert.Equal((null, eski), (_k.Klasor, _k.EskiKlasor));
+        Assert.Equal(Yol("Programlar", "İslami Bilgiler"), _k.OnerilenKlasor);
+        Assert.Equal(KurulumSonucu.Tamam, Kur(_k.OnerilenKlasor, herkes: herkes));
+        Assert.Equal((Yol("Programlar", "İslami Bilgiler"), null), (_k.Klasor, _k.EskiKlasor));
+        Assert.False(Directory.Exists(eski) || File.Exists(kisayol));
+        Assert.True(File.Exists(Yol(kapsam, "Masaustu", "İslami Bilgiler.lnk")));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Eski_ayarlar_yeni_klasore_tasinir(bool yeniKlasorVar)
+    {
+        var (eski, yeni) = (Yol("eski"), Yol("yeni"));
+        Assert.False(IslamiBilgiler.Cekirdek.VeriGecisi.Gerek(eski, yeni));
+        Directory.CreateDirectory(Path.Combine(eski, "yazilar"));
+        File.WriteAllText(Path.Combine(eski, "yazilar", "1.json"), "a");
+        File.WriteAllText(Path.Combine(eski, "kullanici.json"), "b");
+        if (yeniKlasorVar) Directory.CreateDirectory(yeni);
+        Assert.True(IslamiBilgiler.Cekirdek.VeriGecisi.Gerek(eski, yeni));
+        using (File.Open(Path.Combine(eski, "kullanici.json"), FileMode.Open, FileAccess.Read, FileShare.Read)) Assert.False(IslamiBilgiler.Cekirdek.VeriGecisi.Tasi(eski, yeni));
+        Assert.True(IslamiBilgiler.Cekirdek.VeriGecisi.Gerek(eski, yeni));
+        Assert.True(IslamiBilgiler.Cekirdek.VeriGecisi.Tasi(eski, yeni));
+        Assert.Equal(("a", "b"), (File.ReadAllText(Path.Combine(yeni, "yazilar", "1.json")), File.ReadAllText(Path.Combine(yeni, "kullanici.json"))));
+        Assert.False(Directory.Exists(eski) || IslamiBilgiler.Cekirdek.VeriGecisi.Gerek(eski, yeni));
     }
 
     [Fact]
@@ -77,11 +115,11 @@ public class KurulumTestleri : IDisposable
     {
         Kur(Yol("A"));
         Directory.Delete(Yol("A"), true);
-        Registry.CurrentUser.DeleteSubKeyTree($@"Software\DinimizIslamDeneme\{Path.GetFileName(_yer)}\Kisi");
+        Registry.CurrentUser.DeleteSubKeyTree($@"Software\IslamiBilgilerDeneme\{Path.GetFileName(_yer)}\Kisi");
         Kur(Yol("B"), herkes: true);
         _k.KisiselKurulumuSil(Yol("B"));
         Assert.Empty(Directory.GetFiles(Yol("Kisi"), "*", SearchOption.AllDirectories));
-        Assert.True(File.Exists(Yol("Herkes", "Masaustu", "Dinimiz İslam.lnk")));
+        Assert.True(File.Exists(Yol("Herkes", "Masaustu", "İslami Bilgiler.lnk")));
     }
 
     [Fact]
@@ -89,18 +127,18 @@ public class KurulumTestleri : IDisposable
     {
         var d = Yol("A");
         Kur(d);
-        using (File.Open(Path.Combine(d, "DinimizIslam.exe"), FileMode.Open, FileAccess.Read, FileShare.Read))
+        using (File.Open(Path.Combine(d, "IslamiBilgiler.exe"), FileMode.Open, FileAccess.Read, FileShare.Read))
         {
             Assert.Equal(KurulumSonucu.Acik, _k.Kaldir(false));
             Assert.Equal(d, _k.Klasor);
-            Assert.True(File.Exists(Yol("Kisi", "Masaustu", "Dinimiz İslam.lnk")));
+            Assert.True(File.Exists(Yol("Kisi", "Masaustu", "İslami Bilgiler.lnk")));
             Assert.NotEqual(KurulumSonucu.Tamam, Kur(d));
         }
         Assert.Equal(KurulumSonucu.Tamam, _k.Kaldir(false));
     }
 
     [Theory]
-    [InlineData(@"C:\Program Files\Dinimiz İslam", true)]
+    [InlineData(@"C:\Program Files\İslami Bilgiler", true)]
     [InlineData("", false)]
     [InlineData("Dinimiz", false)]
     [InlineData(@"C:\", false)]
@@ -111,8 +149,8 @@ public class KurulumTestleri : IDisposable
     [Fact]
     public void Varsayilan_klasor_Program_Files_tir()
     {
-        Assert.Equal(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Dinimiz İslam"), _k.OnerilenKlasor);
-        Assert.Equal(@"D:\Programlar\Dinimiz İslam", Kurulum.AltKlasor(@"D:\Programlar"));
-        Assert.Equal(@"D:\Dinimiz İslam", Kurulum.AltKlasor(@"D:\Dinimiz İslam"));
+        Assert.Equal(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "İslami Bilgiler"), _k.OnerilenKlasor);
+        Assert.Equal(@"D:\Programlar\İslami Bilgiler", Kurulum.AltKlasor(@"D:\Programlar"));
+        Assert.Equal(@"D:\İslami Bilgiler", Kurulum.AltKlasor(@"D:\İslami Bilgiler"));
     }
 }

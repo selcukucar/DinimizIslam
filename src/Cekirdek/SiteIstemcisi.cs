@@ -2,7 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 
-namespace DinimizIslam.Cekirdek;
+namespace IslamiBilgiler.Cekirdek;
 
 public interface IYaziKaynagi
 {
@@ -25,7 +25,7 @@ public sealed class SiteIstemcisi : IDisposable
             BaseAddress = Ayristirici.Kok,
             Timeout = TimeSpan.FromSeconds(30)
         };
-        _http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) DinimizIslamMasaustu/0.1");
+        _http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) IslamiBilgilerMasaustu/0.1");
     }
 
     public Task<string> SayfaAl(string adres, CancellationToken iptal = default) => SayfaAl(adres, Timeout.InfiniteTimeSpan, iptal);

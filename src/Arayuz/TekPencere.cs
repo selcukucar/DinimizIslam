@@ -4,7 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Windows;
 
-namespace DinimizIslam.Arayuz;
+namespace IslamiBilgiler.Arayuz;
 
 /// <summary>
 /// Aynı veri klasörünü iki pencere birden kullanmasın: sonra kapanan, ötekinde eklenen yer imlerinin ve listelerin
@@ -20,11 +20,22 @@ public sealed class TekPencere : IDisposable
 
     public TekPencere(string klasor)
     {
-        var ad = @"Local\DinimizIslam-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(System.IO.Path.GetFullPath(klasor).ToUpperInvariant())))[..24];
+        var ad = Adi("IslamiBilgiler", klasor);
         // Adlı nesne, onu açan son süreç kapanınca Windows tarafından silinir; çökmeden sonra kilit kalmaz.
         _cagri = new EventWaitHandle(false, EventResetMode.AutoReset, ad, out bool ilk);
         Ilk = ilk;
     }
+
+    /// <summary>Uygulamanın önceki adlı sürümü bu klasörle açık mı?</summary>
+    public static bool EskisiAcik(string klasor)
+    {
+        if (!EventWaitHandle.TryOpenExisting(Adi("DinimizIslam", klasor), out var h)) return false;
+        h.Dispose();
+        return true;
+    }
+
+    private static string Adi(string uygulama, string klasor) =>
+        $@"Local\{uygulama}-" + Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(System.IO.Path.GetFullPath(klasor).ToUpperInvariant())))[..24];
 
     /// <summary>Uygulama yeniden açılmak istenince çağrılır; başka iş parçacığından gelir.</summary>
     public void Dinle(Action cagrilinca) =>

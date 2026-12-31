@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace DinimizIslam.Cekirdek;
+namespace IslamiBilgiler.Cekirdek;
 
 public enum Tema { Sistem, Acik, Koyu }
 

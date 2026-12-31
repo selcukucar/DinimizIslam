@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace DinimizIslam.Cekirdek;
+namespace IslamiBilgiler.Cekirdek;
 
 public sealed record AramaSonucu(Oge Oge, string KonuAdi);
 

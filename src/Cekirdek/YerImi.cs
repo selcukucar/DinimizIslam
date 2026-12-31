@@ -1,4 +1,4 @@
-namespace DinimizIslam.Cekirdek;
+namespace IslamiBilgiler.Cekirdek;
 
 /// <summary>Yazıda işaretlenen yer. Alıntı, yazı sitede değişirse yerin yeniden bulunmasını sağlar.</summary>
 public sealed record YerImi(int YaziId, string Baslik, int Konum, string Alinti, string Not, DateTime Tarih)

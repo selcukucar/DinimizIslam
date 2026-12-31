@@ -2,9 +2,9 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
-using DinimizIslam.Cekirdek;
+using IslamiBilgiler.Cekirdek;
 
-namespace DinimizIslam.Arayuz;
+namespace IslamiBilgiler.Arayuz;
 
 public partial class App : Application
 {
@@ -13,7 +13,7 @@ public partial class App : Application
 
     /// <summary>Uygulamanın her şeyi sakladığı klasör.</summary>
     public static string VeriKlasoru { get; } = Environment.GetEnvironmentVariable("DINIMIZ_VERI") ?? System.IO.Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DinimizIslam");
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "IslamiBilgiler");
 
     /// <summary>Öngörülmeyen bir hata pencereyi sessizce kapatmasın. Ayrıntı dosyaya yazılır; art arda gelirse kapanmasına izin verilir.</summary>
     private void Beklenmeyen(object s, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
@@ -28,13 +28,13 @@ public partial class App : Application
         e.Handled = true;
         if (MainWindow is not { IsLoaded: true })
         {
-            MessageBox.Show($"Dinimiz İslam açılamadı. Hatanın ayrıntısı şu dosyada: {System.IO.Path.Combine(VeriKlasoru, "hata.txt")}\n\n{e.Exception.GetBaseException().Message}",
-                "Dinimiz İslam", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show($"İslami Bilgiler açılamadı. Hatanın ayrıntısı şu dosyada: {System.IO.Path.Combine(VeriKlasoru, "hata.txt")}\n\n{e.Exception.GetBaseException().Message}",
+                "İslami Bilgiler", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
             return;
         }
         MessageBox.Show($"Beklenmeyen bir hata oluştu, son işlem tamamlanamamış olabilir. Uygulamayı kullanmaya devam edebilirsiniz. Yardım menüsündeki Sorun bildir ile bize yazabilirsiniz.\n\n{e.Exception.Message}",
-            "Dinimiz İslam", MessageBoxButton.OK, MessageBoxImage.Warning);
+            "İslami Bilgiler", MessageBoxButton.OK, MessageBoxImage.Warning);
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -54,8 +54,8 @@ public partial class App : Application
     public string? KapanincaAc { get; set; }
     public string[] KapanincaArg { get; set; } = [];
 
-    /// <summary>Uygulama az önce kendini güncelleyip yeniden açıldı.</summary>
-    public bool Guncellendi { get; private set; }
+    /// <summary>Açılışta söylenecek ilk söz: güncelleme ya da ad değişikliği. Yoksa boş.</summary>
+    public string Karsilama { get; private set; } = "";
 
     /// <summary>Windows kapanıyor ya da oturum kapatılıyor; soru sorulmaz.</summary>
     public bool OturumKapaniyor { get; private set; }
@@ -64,6 +64,27 @@ public partial class App : Application
     {
         OturumKapaniyor = true;
         base.OnSessionEnding(e);
+    }
+
+    // ---- Ad değişikliği ----
+
+    /// <returns>Kullanıcı vazgeçerse yanlış; uygulama açılmaz ki eski ayarların yerine boş bir dosya yazılmasın.</returns>
+    private bool EskiVeriyiTasi()
+    {
+        var eski = Environment.GetEnvironmentVariable("DINIMIZ_VERI") is { } deneme ? deneme + ".eski"
+            : System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DinimizIslam");
+        if (!VeriGecisi.Gerek(eski, VeriKlasoru)) return true;
+        ShutdownMode = ShutdownMode.OnExplicitShutdown; // Soru penceresi kapanınca uygulama bitmesin.
+        while (true)
+        {
+            bool acik = TekPencere.EskisiAcik(eski);
+            if (!acik && VeriGecisi.Tasi(eski, VeriKlasoru)) break;
+            if (!Soru.Sor(null, "Dinimiz İslam uygulamasının yeni adı İslami Bilgiler. Ayarlarınız ve yer imleriniz buraya taşınacak. "
+                + (acik ? "Önce açık olan Dinimiz İslam penceresini kapatın" : "Ama şu anda taşınamadı. Eski uygulama açıksa kapatın") + ", sonra Yeniden dene düğmesine basın.", "_Yeniden dene", "_Vazgeç", true)) return false;
+        }
+        ShutdownMode = ShutdownMode.OnLastWindowClose;
+        Karsilama = "Uygulamanın yeni adı İslami Bilgiler. Ayarlarınız ve yer imleriniz taşındı. ";
+        return true;
     }
 
     // ---- Güncelleme ----
@@ -126,7 +147,7 @@ public partial class App : Application
         var k = Kurulum.Varsayilan;
         if (k.KuruludanCalisiyor)
         {
-            var yer = System.IO.Directory.CreateTempSubdirectory("DinimizIslam-kaldir-").FullName;
+            var yer = System.IO.Directory.CreateTempSubdirectory("IslamiBilgiler-kaldir-").FullName;
             var kopya = System.IO.Path.Combine(yer, Kurulum.DosyaAdi);
             System.IO.File.Copy(Environment.ProcessPath!, kopya);
             using var p = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(kopya, "--kaldir") { UseShellExecute = false, WorkingDirectory = yer });
@@ -135,18 +156,18 @@ public partial class App : Application
         }
         try
         {
-            if (k.Klasor is null) { Soru.Bildir(null, "Dinimiz İslam bu bilgisayarda kurulu değil."); return; }
-            if (!Soru.Sor(null, "Dinimiz İslam bu bilgisayardan kaldırılsın mı? Ayarlarınız, yer imleriniz ve indirdikleriniz silinmez.", "_Kaldır", "_Vazgeç")) return;
+            if (k.Klasor is null) { Soru.Bildir(null, "İslami Bilgiler bu bilgisayarda kurulu değil."); return; }
+            if (!Soru.Sor(null, "İslami Bilgiler bu bilgisayardan kaldırılsın mı? Ayarlarınız, yer imleriniz ve indirdikleriniz silinmez.", "_Kaldır", "_Vazgeç")) return;
             // Kurulu dosyayı başlatan süreç kapanmış olmalı; hâlâ açık olan, uygulamanın kendisidir.
             while (k.KuruluAcik())
-                if (!Soru.Sor(null, "Dinimiz İslam şu anda açık. Kapatın, sonra Yeniden dene düğmesine basın.", "_Yeniden dene", "_Vazgeç", true)) return;
+                if (!Soru.Sor(null, "İslami Bilgiler şu anda açık. Kapatın, sonra Yeniden dene düğmesine basın.", "_Yeniden dene", "_Vazgeç", true)) return;
             var s = KurulumSonucu.Tamam;
             if (k.KuruluMu(true)) s = k.KaldirmakIcinIzinGerek ? await Kurulum.IzinleYap("--kaldir-yap") : k.Kaldir(true);
             if (s == KurulumSonucu.Tamam && k.KuruluMu(false)) s = k.Kaldir(false);
             Soru.Bildir(null, s switch
             {
-                KurulumSonucu.Tamam => "Dinimiz İslam kaldırıldı.",
-                KurulumSonucu.Vazgecildi => "Yönetici izni verilmedi. Dinimiz İslam kaldırılmadı.",
+                KurulumSonucu.Tamam => "İslami Bilgiler kaldırıldı.",
+                KurulumSonucu.Vazgecildi => "Yönetici izni verilmedi. İslami Bilgiler kaldırılmadı.",
                 KurulumSonucu.Acik or KurulumSonucu.IzinYok => "Kaldırılamadı. Uygulama açık olabilir; kapatıp yeniden deneyin.",
                 _ => "Kaldırılamadı. Bilgisayarı yeniden başlatıp yeniden deneyin."
             });
@@ -157,7 +178,7 @@ public partial class App : Application
     private static void GeciciKopyayiSil()
     {
         var yer = System.IO.Path.GetDirectoryName(Environment.ProcessPath)!;
-        if (!System.IO.Path.GetFileName(yer).StartsWith("DinimizIslam-kaldir-", StringComparison.Ordinal)) return;
+        if (!System.IO.Path.GetFileName(yer).StartsWith("IslamiBilgiler-kaldir-", StringComparison.Ordinal)) return;
         System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(System.IO.Path.Combine(Environment.SystemDirectory, "cmd.exe"),
             $"/d /c \"ping -n 4 127.0.0.1 >nul & del /q \"{Environment.ProcessPath}\" & rd \"{yer}\"\"")
         { CreateNoWindow = true, UseShellExecute = false, WorkingDirectory = System.IO.Path.GetTempPath() })?.Dispose();
@@ -198,11 +219,12 @@ public partial class App : Application
         {
             ShutdownMode = ShutdownMode.OnExplicitShutdown;
             if (TekPencere.BaskaKopyaAcik())
-                Soru.Bildir(null, "Dinimiz İslam'ın başka bir kopyası zaten açık. Bunu kullanmak için önce açık olanı kapatın.");
+                Soru.Bildir(null, "İslami Bilgiler'in başka bir kopyası zaten açık. Bunu kullanmak için önce açık olanı kapatın.");
             else _tek.OtekiniCagir();
             Shutdown();
             return;
         }
+        if (!EskiVeriyiTasi()) { Shutdown(); return; }
         _tek.Dinle(() => Dispatcher.BeginInvoke(() =>
         {
             if (MainWindow is not { } p) return;
@@ -238,7 +260,7 @@ public partial class App : Application
                 if (o is System.Windows.Controls.ListBoxItem { IsSelected: false } satir and not System.Windows.Controls.ComboBoxItem) satir.IsSelected = true;
             }));
         base.OnStartup(e);
-        Guncellendi = e.Args is ["--guncellendi"];
+        if (e.Args is ["--guncellendi"]) Karsilama = $"Uygulama {Guncelleme.Yaz(typeof(App).Assembly.GetName().Version!)} sürümüne güncellendi. ";
         _ = Task.Run(GuncellemeArtiginiSil);
         new AnaPencere().Show();
     }

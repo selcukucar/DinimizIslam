@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using AngleSharp.Html.Parser;
 
-namespace DinimizIslam.Cekirdek;
+namespace IslamiBilgiler.Cekirdek;
 
 /// <summary>
 /// "Videolar" ana konusu. Sitenin video sayfaları, TGRT FM'in tarihle açılan yayın arşivini gösterir; gün satırları
@@ -15,7 +15,7 @@ public static partial class VideoArsivi
     private static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
     private static readonly DateOnly Baslangic = new(2016, 1, 1);
 
-    /// <param name="Sayfa">Dinimiz İslam sitesinde bu programı gösteren sayfa.</param>
+    /// <param name="Sayfa">dinimizislam.com sitesinde bu programı gösteren sayfa.</param>
     /// <param name="Gun">Yalnızca haftanın bir günü yayımlanıyorsa o gün.</param>
     private sealed record Program(int Id, string Ad, string Adres, string Sayfa, DayOfWeek? Gun = null);
 

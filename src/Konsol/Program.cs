@@ -1,6 +1,6 @@
 // Geliştirici aracı.  dizin <dosya>: konu ağacını siteden çıkarır.  sesler <dosya>: ses listelerini çıkarır.  yazi <no>: bir yazıyı gösterir.
 using System.Diagnostics;
-using DinimizIslam.Cekirdek;
+using IslamiBilgiler.Cekirdek;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 using var site = new SiteIstemcisi();

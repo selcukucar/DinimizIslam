@@ -4,7 +4,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using AngleSharp.Html.Parser;
 
-namespace DinimizIslam.Cekirdek;
+namespace IslamiBilgiler.Cekirdek;
 
 /// <param name="Ramazan">Örneğin "1. gün".</param>
 /// <param name="Tarih">Sitede yazdığı gibi, örneğin "19 Şubat Perşembe".</param>

@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
 
-namespace DinimizIslam.Cekirdek;
+namespace IslamiBilgiler.Cekirdek;
 
 /// <summary>Sitenin HTML sayfalarını düz metne ve listelere çevirir. İnternete çıkmaz.</summary>
 public static partial class Ayristirici

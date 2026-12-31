@@ -3,7 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
-namespace DinimizIslam.Cekirdek;
+namespace IslamiBilgiler.Cekirdek;
 
 /// <summary>
 /// İndirilen MP3'ler. Dosyalar kullanıcının seçtiği yerde durur; nerede oldukları indirilenler.json'da yazar.

@@ -6,7 +6,7 @@ using System.Runtime.InteropServices.ComTypes;
 using System.Security.Principal;
 using Microsoft.Win32;
 
-namespace DinimizIslam.Arayuz;
+namespace IslamiBilgiler.Arayuz;
 
 public enum KurulumSonucu { Tamam = 0, Acik = 2, Yazilamadi = 3, IzinYok = 4, Vazgecildi = 5 }
 
@@ -16,10 +16,12 @@ public enum KurulumSonucu { Tamam = 0, Acik = 2, Yazilamadi = 3, IzinYok = 4, Va
 /// </summary>
 public sealed class Kurulum
 {
-    public const string Ad = "Dinimiz İslam", DosyaAdi = "DinimizIslam.exe";
-    private const string Kayit = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\DinimizIslam";
+    public const string Ad = "İslami Bilgiler", DosyaAdi = "IslamiBilgiler.exe";
+    // Uygulamanın önceki adı; yalnız o adla yapılmış kurulumu tanıyıp kaldırmak için.
+    private const string EskiAd = "Dinimiz İslam", EskiDosya = "DinimizIslam.exe", EskiKayit = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\DinimizIslam";
+    private const string Kayit = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\IslamiBilgiler";
 
-    private sealed record Kapsam(RegistryKey Kok, string Anahtar, string Baslat, string Masaustu)
+    private sealed record Kapsam(RegistryKey Kok, string Anahtar, string Baslat, string Masaustu, string Ad = Kurulum.Ad, string DosyaAdi = Kurulum.DosyaAdi)
     {
         public string? Klasor
         {
@@ -28,7 +30,7 @@ public sealed class Kurulum
         public string[] Kisayollar => [Path.Combine(Baslat, Ad + ".lnk"), Path.Combine(Masaustu, Ad + ".lnk")];
     }
 
-    private readonly Kapsam _kisi, _herkes;
+    private readonly Kapsam _kisi, _herkes, _eskiKisi, _eskiHerkes;
 
     /// <param name="deneme">Denemelerde gerçek kısayolların ve kayıtların yerine kullanılacak klasör.</param>
     public Kurulum(string? deneme = null)
@@ -38,11 +40,14 @@ public sealed class Kurulum
         {
             _kisi = new(Registry.CurrentUser, Kayit, K(Environment.SpecialFolder.Programs), K(Environment.SpecialFolder.DesktopDirectory));
             _herkes = new(Registry.LocalMachine, Kayit, K(Environment.SpecialFolder.CommonPrograms), K(Environment.SpecialFolder.CommonDesktopDirectory));
+            (_eskiKisi, _eskiHerkes) = (Eski(_kisi, EskiKayit), Eski(_herkes, EskiKayit));
             return;
         }
-        Kapsam Sahte(string ad) => new(Registry.CurrentUser, $@"Software\DinimizIslamDeneme\{Path.GetFileName(deneme)}\{ad}",
+        Kapsam Sahte(string ad) => new(Registry.CurrentUser, $@"Software\IslamiBilgilerDeneme\{Path.GetFileName(deneme)}\{ad}",
             Directory.CreateDirectory(Path.Combine(deneme, ad, "Baslat")).FullName, Directory.CreateDirectory(Path.Combine(deneme, ad, "Masaustu")).FullName);
         (_kisi, _herkes) = (Sahte("Kisi"), Sahte("Herkes"));
+        (_eskiKisi, _eskiHerkes) = (Eski(_kisi, _kisi.Anahtar + "Eski"), Eski(_herkes, _herkes.Anahtar + "Eski"));
+        static Kapsam Eski(Kapsam k, string anahtar) => k with { Anahtar = anahtar, Ad = EskiAd, DosyaAdi = EskiDosya };
     }
 
     public static Kurulum Varsayilan { get; } = new(Environment.GetEnvironmentVariable("DINIMIZ_KURULUM"));
@@ -50,15 +55,19 @@ public sealed class Kurulum
     /// <summary>Kurulu olduğu klasör; kurulu değilse boş.</summary>
     public string? Klasor => _herkes.Klasor ?? _kisi.Klasor;
 
+    /// <summary>Önceki adıyla kurulu olduğu klasör; yoksa boş.</summary>
+    public string? EskiKlasor => _eskiHerkes.Klasor ?? _eskiKisi.Klasor;
+
     public bool KuruludanCalisiyor => Path.GetDirectoryName(Environment.ProcessPath) is { } d && (Ayni(d, _herkes.Klasor) || Ayni(d, _kisi.Klasor));
 
-    /// <summary>Daha önce kurulduğu yer; ilk kurulumda ve eski sürümlerin gizli klasöründe Program Files.</summary>
+    /// <summary>Daha önce kurulduğu yer; ilk kurulumda Program Files.</summary>
     public string OnerilenKlasor
     {
         get
         {
-            var eski = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "DinimizIslam");
-            return Klasor is { } k && !Ayni(k, eski) ? k : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Ad);
+            // Önceki adıyla kullanıcının seçtiği bir yere kurulmuşsa yenisi onun yanına önerilir.
+            if ((Klasor ?? (EskiKlasor is { } e && Path.GetFileName(e) == EskiAd ? Path.Combine(Path.GetDirectoryName(e)!, Ad) : null)) is { } k) return k;
+            return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), Ad);
         }
     }
 
@@ -79,7 +88,7 @@ public sealed class Kurulum
     {
         if (klasor.Length == 0) return "Kurulacak klasörü yazın ya da Gözat ile seçin.";
         if (!Path.IsPathFullyQualified(klasor) || klasor.StartsWith(@"\\") || klasor[2..].IndexOfAny([':', '*', '?', '"', '<', '>', '|']) >= 0)
-            return @"Klasörü sürücüsüyle birlikte tam yazın. Örneğin C:\Program Files\Dinimiz İslam.";
+            return @"Klasörü sürücüsüyle birlikte tam yazın. Örneğin C:\Program Files\İslami Bilgiler.";
         var kok = Path.GetPathRoot(klasor)!;
         if (!Directory.Exists(kok)) return $"{kok} sürücüsü bulunamadı.";
         if (Ayni(klasor, kok)) return "Doğrudan sürücüye kurulamaz. Bir klasör adı ekleyin.";
@@ -87,7 +96,7 @@ public sealed class Kurulum
     }
 
     /// <summary>Bu klasöre kurmak için Windows'tan yönetici izni istenmeli mi?</summary>
-    public bool IzinGerek(string klasor) => !Yonetici && (_herkes.Klasor is not null && _herkes.Kok == Registry.LocalMachine || !Yazilabilir(klasor));
+    public bool IzinGerek(string klasor) => !Yonetici && ((_herkes.Klasor ?? _eskiHerkes.Klasor) is not null && _herkes.Kok == Registry.LocalMachine || !Yazilabilir(klasor));
 
     private static bool Yazilabilir(string klasor)
     {
@@ -97,7 +106,15 @@ public sealed class Kurulum
         catch (Exception h) when (h is IOException or UnauthorizedAccessException) { return false; }
     }
 
-    public KurulumSonucu Kur(string kaynak, string surum, string klasor, bool masaustu, bool baslat, bool herkes) => Dene(() =>
+    public KurulumSonucu Kur(string kaynak, string surum, string klasor, bool masaustu, bool baslat, bool herkes)
+    {
+        var s = YeniyiKur(kaynak, surum, klasor, masaustu, baslat, herkes);
+        // Önceki adıyla kurulmuş olan ancak yenisi yerine geçince silinir.
+        if (s == KurulumSonucu.Tamam) Dene(() => KapsamiSil(herkes ? _eskiHerkes : _eskiKisi, null));
+        return s;
+    }
+
+    private KurulumSonucu YeniyiKur(string kaynak, string surum, string klasor, bool masaustu, bool baslat, bool herkes) => Dene(() =>
     {
         var k = herkes ? _herkes : _kisi;
         Directory.CreateDirectory(klasor);
@@ -109,7 +126,7 @@ public sealed class Kurulum
             finally { File.Delete(gecici); }
         }
         // Önceki kurulum başka yerdeyse ortada iki kopya kalmasın.
-        if (k.Klasor is { } eski && !Ayni(eski, klasor)) DosyalariSil(eski);
+        if (k.Klasor is { } eski && !Ayni(eski, klasor)) DosyalariSil(eski, DosyaAdi);
         foreach (var l in k.Kisayollar) File.Delete(l);
         if (baslat) KisayolYap(k.Kisayollar[0], hedef);
         if (masaustu) KisayolYap(k.Kisayollar[1], hedef);
@@ -160,7 +177,11 @@ public sealed class Kurulum
     /// Bütün kullanıcılar için kurulduktan sonra bu kullanıcının eski kurulumunu siler. Klasörü elle silinmiş bir
     /// kurulumdan kalan, hiçbir şey açmayan kısayollar da gider.
     /// </summary>
-    public void KisiselKurulumuSil(string? haric) => Dene(() => KapsamiSil(_kisi, haric));
+    public void KisiselKurulumuSil(string? haric)
+    {
+        Dene(() => KapsamiSil(_kisi, haric));
+        Dene(() => KapsamiSil(_eskiKisi, null));
+    }
 
     /// <summary>Kaldırmak için yönetici izni gerekir mi? Bütün kullanıcılar için kurulmuşsa gerekir.</summary>
     public bool KaldirmakIcinIzinGerek => !Yonetici && _herkes.Klasor is not null && _herkes.Kok == Registry.LocalMachine;
@@ -172,14 +193,14 @@ public sealed class Kurulum
     // Önce dosya silinir: uygulama açıksa hiçbir şey yarım kalmaz, kayıt durur ve kaldırma yeniden denenebilir.
     private static void KapsamiSil(Kapsam k, string? haric)
     {
-        if (k.Klasor is { } d && (haric is null || !Ayni(d, haric))) DosyalariSil(d);
+        if (k.Klasor is { } d && (haric is null || !Ayni(d, haric))) DosyalariSil(d, k.DosyaAdi);
         foreach (var l in k.Kisayollar) File.Delete(l);
         k.Kok.DeleteSubKeyTree(k.Anahtar, false);
     }
 
-    private static void DosyalariSil(string klasor)
+    private static void DosyalariSil(string klasor, string ad)
     {
-        var dosya = Path.Combine(klasor, DosyaAdi);
+        var dosya = Path.Combine(klasor, ad);
         for (int i = 0; File.Exists(dosya); i++)
             try { File.Delete(dosya); }
             // Kaldırmayı başlatan süreç o sırada kapanıyor olabilir.
@@ -200,9 +221,9 @@ public sealed class Kurulum
     /// <summary>Kurulu dosyadan çalışan, bundan başka bir uygulama var mı?</summary>
     public bool KuruluAcik()
     {
-        foreach (var p in Process.GetProcessesByName(Path.GetFileNameWithoutExtension(DosyaAdi)))
+        foreach (var p in new[] { DosyaAdi, EskiDosya }.SelectMany(a => Process.GetProcessesByName(Path.GetFileNameWithoutExtension(a))))
             using (p)
-                try { if (p.Id != Environment.ProcessId && Path.GetDirectoryName(p.MainModule?.FileName) is { } d && (Ayni(d, _kisi.Klasor) || Ayni(d, _herkes.Klasor))) return true; }
+                try { if (p.Id != Environment.ProcessId && Path.GetDirectoryName(p.MainModule?.FileName) is { } d && new[] { _kisi, _herkes, _eskiKisi, _eskiHerkes }.Any(k => Ayni(d, k.Klasor))) return true; }
                 catch (Exception h) when (h is Win32Exception or InvalidOperationException) { }
         return false;
     }

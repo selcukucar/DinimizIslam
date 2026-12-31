@@ -5,7 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Threading;
 
-namespace DinimizIslam.Arayuz;
+namespace IslamiBilgiler.Arayuz;
 
 /// <summary>
 /// Onay ve bilgi penceresi. Windows'un ileti kutusunda bazı ekran okuyucular yalnızca düğmeyi okuyor;
@@ -15,7 +15,7 @@ public sealed class Soru : Window
 {
     private Soru(Window? sahip, string metin, string evet, string? hayir, bool varsayilanEvet)
     {
-        (Title, Width, SizeToContent, ResizeMode) = ("Dinimiz İslam", 480, SizeToContent.Height, ResizeMode.NoResize);
+        (Title, Width, SizeToContent, ResizeMode) = ("İslami Bilgiler", 480, SizeToContent.Height, ResizeMode.NoResize);
         (Owner, ShowInTaskbar, Topmost) = (sahip, sahip is null, sahip is null);
         WindowStartupLocation = sahip is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner;
         var yazi = new TextBox { Text = metin, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, BorderThickness = new(0), MaxHeight = 400, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };

@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Interop;
 using Windows.ApplicationModel.DataTransfer;
 
-namespace DinimizIslam.Arayuz;
+namespace IslamiBilgiler.Arayuz;
 
 /// <summary>Windows'un paylaşma penceresi. Nereye gönderileceğini orada kullanıcı seçer.</summary>
 public sealed class Paylasim(Window pencere)

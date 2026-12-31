@@ -1,7 +1,7 @@
 using System.Net;
-using DinimizIslam.Cekirdek;
+using IslamiBilgiler.Cekirdek;
 
-namespace DinimizIslam.Testler;
+namespace IslamiBilgiler.Testler;
 
 public class SesArsiviTestleri
 {

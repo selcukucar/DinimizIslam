@@ -2,9 +2,9 @@ using System.IO;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
-using DinimizIslam.Cekirdek;
+using IslamiBilgiler.Cekirdek;
 
-namespace DinimizIslam.Arayuz;
+namespace IslamiBilgiler.Arayuz;
 
 /// <summary>Sorunu yazdırır, eklenecek bilgileri gösterir ve GitHub'daki bildirim sayfasının adresini hazırlar.</summary>
 public sealed class SorunPenceresi : Window

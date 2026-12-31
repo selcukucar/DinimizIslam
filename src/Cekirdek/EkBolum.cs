@@ -1,7 +1,7 @@
 using System.Globalization;
 using AngleSharp.Html.Parser;
 
-namespace DinimizIslam.Cekirdek;
+namespace IslamiBilgiler.Cekirdek;
 
 /// <summary>
 /// Sitede olup konu menüsünden ulaşılamayan sayfalar: günün sohbeti, kaynak eserler, sitenin tanıtımı. Diske kaydedilen

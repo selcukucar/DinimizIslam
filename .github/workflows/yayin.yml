@@ -17,7 +17,7 @@ jobs:
       - name: Etiketi denetle
         shell: pwsh
         run: |
-          $surum = ([xml](Get-Content src/Arayuz/DinimizIslam.Arayuz.csproj)).Project.PropertyGroup.Version
+          $surum = ([xml](Get-Content src/Arayuz/IslamiBilgiler.Arayuz.csproj)).Project.PropertyGroup.Version
           if ("v$surum" -ne $env:GITHUB_REF_NAME) { throw "Etiket $env:GITHUB_REF_NAME, projedeki sürüm $surum" }
           if (-not (Test-Path "notlar/$env:GITHUB_REF_NAME.md")) { throw "Sürüm notu yok" }
       - name: Testler
@@ -29,5 +29,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create $env:GITHUB_REF_NAME yayin/DinimizIslam.exe --verify-tag --title "Dinimiz İslam $($env:GITHUB_REF_NAME.Substring(1))" --notes-file "notlar/$env:GITHUB_REF_NAME.md"
+          gh release create $env:GITHUB_REF_NAME yayin/IslamiBilgiler.exe --verify-tag --title "İslami Bilgiler $($env:GITHUB_REF_NAME.Substring(1))" --notes-file "notlar/$env:GITHUB_REF_NAME.md"
           if ($LASTEXITCODE) { exit $LASTEXITCODE }

@@ -1,4 +1,4 @@
-namespace DinimizIslam.Cekirdek;
+namespace IslamiBilgiler.Cekirdek;
 
 /// <summary>Bir satırın sesleri. Satır başka bir konuya yönleniyorsa <paramref name="Yerine"/> o konunun satırlarıdır.</summary>
 public sealed record SatirSesi(int YaziId, List<Baglanti> Sesler, List<Oge>? Yerine = null);

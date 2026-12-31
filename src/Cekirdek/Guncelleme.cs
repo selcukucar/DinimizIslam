@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 
-namespace DinimizIslam.Cekirdek;
+namespace IslamiBilgiler.Cekirdek;
 
 /// <param name="Ozet">GitHub'ın dosya için bildirdiği SHA-256 özeti, onaltılık.</param>
 public sealed record GuncelDosya(Version Surum, Uri Adres, long Boyut, string Ozet);
@@ -9,15 +9,15 @@ public sealed record GuncelDosya(Version Surum, Uri Adres, long Boyut, string Oz
 /// <summary>GitHub'da yayımlanan son sürüme bakar. İstenirse dosyasını indirip özetini doğrular; çalıştırmaz.</summary>
 public sealed class Guncelleme(HttpMessageHandler? isleyici = null)
 {
-    public const string Proje = "https://github.com/selcukucar/DinimizIslam";
+    public const string Proje = "https://github.com/selcukucar/IslamiBilgiler";
     public const string IndirmeSayfasi = Proje + "/releases/latest";
-    private const string Bilgi = "https://api.github.com/repos/selcukucar/DinimizIslam/releases/latest", DosyaAdi = "DinimizIslam.exe";
+    private const string Bilgi = "https://api.github.com/repos/selcukucar/IslamiBilgiler/releases/latest", DosyaAdi = "IslamiBilgiler.exe";
 
     /// <returns>Yayımlanmış sürüm yoksa boş döner. Ulaşılamazsa hata verir.</returns>
     public async Task<Version?> SonSurum(CancellationToken iptal)
     {
         using var http = new HttpClient(isleyici ?? new SocketsHttpHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(10) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("DinimizIslamMasaustu");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("IslamiBilgilerMasaustu");
         // Sayfa son sürümün adresine yönlenir; numarası oradan okunur ve sayfanın kendisi indirilmez.
         using var yanit = await http.GetAsync(IndirmeSayfasi, HttpCompletionOption.ResponseHeadersRead, iptal);
         if ((int)yanit.StatusCode is >= 429 or 403) yanit.EnsureSuccessStatusCode();
@@ -97,7 +97,7 @@ public sealed class Guncelleme(HttpMessageHandler? isleyici = null)
     private HttpClient Istemci(TimeSpan sure)
     {
         var http = new HttpClient(isleyici ?? new SocketsHttpHandler(), isleyici is null) { Timeout = sure };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("DinimizIslamMasaustu");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("IslamiBilgilerMasaustu");
         return http;
     }
 

@@ -1,7 +1,7 @@
 using System.Net;
-using DinimizIslam.Cekirdek;
+using IslamiBilgiler.Cekirdek;
 
-namespace DinimizIslam.Testler;
+namespace IslamiBilgiler.Testler;
 
 public class AyristiriciTestleri
 {
@@ -1023,7 +1023,7 @@ public class SorunBildirimiTestleri
     {
         var (adres, kesildi) = SorunBildirimi.Adres("Ses çalmıyor & donuyor\r\nİkinci satır #1", "Sürüm: 1");
         Assert.False(kesildi);
-        Assert.StartsWith("https://github.com/selcukucar/DinimizIslam/issues/new?title=Ses%20%C3%A7alm%C4%B1yor%20%26%20donuyor&body=", adres);
+        Assert.StartsWith("https://github.com/selcukucar/IslamiBilgiler/issues/new?title=Ses%20%C3%A7alm%C4%B1yor%20%26%20donuyor&body=", adres);
         Assert.EndsWith("Ses çalmıyor & donuyor\nİkinci satır #1\n\n```\nSürüm: 1\n```", Uri.UnescapeDataString(adres));
 
         foreach (var (a, b) in new[] { ("kısa", new string('ş', 9000)), (new string('ğ', 4000), new string('ş', 9000)), (string.Concat(Enumerable.Repeat("😀", 2000)), "x") })
@@ -1052,14 +1052,14 @@ public sealed class GuncellemeIndirmeTestleri : IDisposable
 
     private static HttpResponseMessage Dosya(byte[] b) => new(HttpStatusCode.OK) { Content = new ByteArrayContent(b) };
     private static Task<GuncelDosya> Bul(string json) => new Guncelleme(new Sunucu((_, _) => new(HttpStatusCode.OK) { Content = new StringContent(json) })).Dosya(default);
-    private static string Json(string ad = "DinimizIslam.exe", string yer = Guncelleme.Proje, string ek = "") =>
-        $$"""{"tag_name":"v1.1.0","assets":[{"name":"{{ad}}","size":300000,"digest":"sha256:{{Ozet}}{{ek}}","browser_download_url":"{{yer}}/releases/download/v1.1.0/DinimizIslam.exe"}]}""";
+    private static string Json(string ad = "IslamiBilgiler.exe", string yer = Guncelleme.Proje, string ek = "") =>
+        $$"""{"tag_name":"v1.1.0","assets":[{"name":"{{ad}}","size":300000,"digest":"sha256:{{Ozet}}{{ek}}","browser_download_url":"{{yer}}/releases/download/v1.1.0/IslamiBilgiler.exe"}]}""";
 
     [Fact]
     public async Task Yalniz_projenin_ozeti_bilinen_dosyasi_kabul_edilir()
     {
-        Assert.Equal(new GuncelDosya(new(1, 1, 0), new(Guncelleme.Proje + "/releases/download/v1.1.0/DinimizIslam.exe"), 300000, Ozet), await Bul(Json()));
-        foreach (var j in new[] { Json(ad: "baska.exe"), Json(yer: "https://baska.com"), Json(ek: "00"), "{}", "bozuk", """{"tag_name":"v1","assets":[]}""", """{"tag_name":"v1.1","assets":[{"name":"DinimizIslam.exe","digest":null}]}""" })
+        Assert.Equal(new GuncelDosya(new(1, 1, 0), new(Guncelleme.Proje + "/releases/download/v1.1.0/IslamiBilgiler.exe"), 300000, Ozet), await Bul(Json()));
+        foreach (var j in new[] { Json(ad: "baska.exe"), Json(yer: "https://baska.com"), Json(ek: "00"), "{}", "bozuk", """{"tag_name":"v1","assets":[]}""", """{"tag_name":"v1.1","assets":[{"name":"IslamiBilgiler.exe","digest":null}]}""" })
             await Assert.ThrowsAsync<InvalidDataException>(() => Bul(j));
     }
 
@@ -1087,14 +1087,14 @@ public sealed class GuncellemeIndirmeTestleri : IDisposable
     [Fact]
     public void Dosyanin_yerine_yenisi_gecer()
     {
-        var k = new DinimizIslam.Arayuz.Kurulum(_klasor);
+        var k = new IslamiBilgiler.Arayuz.Kurulum(_klasor);
         var (yeni, hedef) = (Path.Combine(_klasor, "yeni.exe"), Path.Combine(_klasor, "Program", "Adı değişmiş.exe"));
         File.WriteAllText(yeni, "yeni");
-        Assert.Equal(DinimizIslam.Arayuz.KurulumSonucu.Yazilamadi, k.Guncelle(yeni, hedef, "1.1"));
+        Assert.Equal(IslamiBilgiler.Arayuz.KurulumSonucu.Yazilamadi, k.Guncelle(yeni, hedef, "1.1"));
         Directory.CreateDirectory(Path.GetDirectoryName(hedef)!);
         File.WriteAllText(hedef, "eski");
         Assert.False(k.GuncellemekIcinIzinGerek(hedef));
-        Assert.Equal(DinimizIslam.Arayuz.KurulumSonucu.Tamam, k.Guncelle(yeni, hedef, "1.1"));
+        Assert.Equal(IslamiBilgiler.Arayuz.KurulumSonucu.Tamam, k.Guncelle(yeni, hedef, "1.1"));
         Assert.Equal("yeni", File.ReadAllText(hedef));
         Assert.Single(Directory.GetFiles(Path.GetDirectoryName(hedef)!));
     }

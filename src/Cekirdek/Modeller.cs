@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace DinimizIslam.Cekirdek;
+namespace IslamiBilgiler.Cekirdek;
 
 public enum OgeTuru { Konu, Yazi, Dis }
 

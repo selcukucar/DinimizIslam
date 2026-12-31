@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace DinimizIslam.Cekirdek;
+namespace IslamiBilgiler.Cekirdek;
 
 /// <param name="Tarih">Gün; iki günü bağlayan gecede ilk gün.</param>
 /// <param name="Gece">Sitede iki günle yazılan, birinci günü ikinciye bağlayan gece.</param>

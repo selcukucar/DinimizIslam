@@ -1,9 +1,9 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
-using DinimizIslam.Cekirdek;
+using IslamiBilgiler.Cekirdek;
 
-namespace DinimizIslam.Arayuz;
+namespace IslamiBilgiler.Arayuz;
 
 /// <summary>Veriler sekmesindeki işlemler; ana pencere yapar, sonucu cümle olarak döner.</summary>
 public interface IVeriIslemleri
@@ -113,10 +113,10 @@ public sealed class AyarlarPenceresi : Window
         {
             if (Emin("Son okunanlar listesi, yazılarda ve seslerde kaldığınız yerler silinsin mi? Bu işlem geri alınamaz.")) Soyle(veri.GecmisiTemizle());
         });
-        const string suzgec = "Dinimiz İslam yedeği (*.json)|*.json";
+        const string suzgec = "İslami Bilgiler yedeği (*.json)|*.json";
         var yedekle = Dugme("_Yedekle…", () =>
         {
-            var d = new Microsoft.Win32.SaveFileDialog { Filter = suzgec, FileName = $"Dinimiz İslam yedek {DateTime.Now:yyyy-MM-dd}.json" };
+            var d = new Microsoft.Win32.SaveFileDialog { Filter = suzgec, FileName = $"İslami Bilgiler yedek {DateTime.Now:yyyy-MM-dd}.json" };
             if (d.ShowDialog(this) == true) Soyle(veri.Yedekle(d.FileName));
         });
         var geri = Dugme("Ge_ri yükle…", () =>

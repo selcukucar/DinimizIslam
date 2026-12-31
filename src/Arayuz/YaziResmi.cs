@@ -4,7 +4,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
-namespace DinimizIslam.Arayuz;
+namespace IslamiBilgiler.Arayuz;
 
 /// <summary>Yazıdan seçilen bölümü başlığı ve kaynağıyla, paylaşmaya uygun açık renkli resme çevirir. Metin değiştirilmez.</summary>
 public static class YaziResmi

@@ -2,7 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace DinimizIslam.Arayuz;
+namespace IslamiBilgiler.Arayuz;
 
 /// <summary>Kullanım kılavuzu. Süslü ayraç içindeki komut adlarının yerine kullanıcının o anki kısayolu yazılır.</summary>
 public static partial class Kilavuz
@@ -11,7 +11,7 @@ public static partial class Kilavuz
     [
         ("Başlarken", """
             Bu kılavuz başlıklara ayrılmıştır. Ekran okuyucunuzun başlık tuşuyla, çoğunda H ile, bölümler arasında gezebilir ya da İçindekiler listesinden bir bölüme gidebilirsiniz.
-            Dinimiz İslam, dinimizislam.com sitesindeki yazıları, sesli kitapları, sohbetleri ve imsakiyeyi Windows'ta rahatça kullanmanız için hazırlanmıştır. Bütünüyle klavyeyle kullanılabilir ve ekran okuyucularla uyumlu olacak şekilde tasarlanmıştır.
+            İslami Bilgiler, dinimizislam.com sitesindeki yazıları, sesli kitapları, sohbetleri ve imsakiyeyi Windows'ta rahatça kullanmanız için hazırlanmıştır. Bütünüyle klavyeyle kullanılabilir ve ekran okuyucularla uyumlu olacak şekilde tasarlanmıştır.
             Pencerede dört alan vardır: arama kutusu, konular ağacı, yazı listesi ve yazı metni.
             Uygulama açılınca konular ağacında başlarsınız.
             Beş adımlık kısa tanıtım ilk açılışta önerilir. Yardım menüsündeki “Kısa tanıtım” ile istediğiniz zaman açabilirsiniz.
@@ -185,7 +185,7 @@ public static partial class Kilavuz
             Uygulama kurulmadan da çalışır. Kurmak isterseniz Dosya menüsünden “Bu bilgisayara kur”u seçin. Açılan pencerede Tab ile gezerek şunları seçersiniz: kurulacak klasör, masaüstü kısayolu, Başlat menüsü kısayolu ve kurulum bitince uygulamanın açılması.
             Klasör önce C:\Program Files içindedir. Değiştirmek için adresi yazın ya da Gözat'ı kullanın. Program Files için Windows yönetici izni sorar ve uygulama bilgisayardaki bütün kullanıcılara kurulur. Belgeler gibi kendi klasörlerinizde izin sorulmaz; yalnız size kurulur.
             Yeni bir sürüm aldığınızda önce açık uygulamayı kapatın, yeni dosyayı açın ve yine “Bu bilgisayara kur”u seçin. Ayarlarınız ve yer imleriniz değişmez.
-            Kaldırmak için Windows Ayarları'nda Uygulamalar, Yüklü uygulamalar bölümünden Dinimiz İslam'ı bulup Kaldır'ı seçin; uygulamanın kendi onay penceresi açılır. Ayarlarınız ve indirdikleriniz silinmez.
+            Kaldırmak için Windows Ayarları'nda Uygulamalar, Yüklü uygulamalar bölümünden İslami Bilgiler'i bulup Kaldır'ı seçin; uygulamanın kendi onay penceresi açılır. Ayarlarınız ve indirdikleriniz silinmez.
             """),
         ("Güncellemeler", """
             Uygulama açılırken yeni bir sürüm çıkıp çıkmadığına bakar ve çıktıysa haber verir. İstemezseniz Ayarlar'daki Genel sekmesinden kapatabilirsiniz.
@@ -214,9 +214,9 @@ public static partial class Kilavuz
             Kurmadan kullanmak için dosyayı açmanız yeterlidir. USB bellekten de çalışır. Yalnız ayarlarınız ve yer imleriniz bellekte değil, kullandığınız bilgisayarda kalır.
             Sonradan kurarsanız aynı bilgisayardaki ayarlarınız ve yer imleriniz korunur.
             # Kurulu klasörde neden yalnız bir dosya var?
-            Eksik bir şey yoktur. Birçok program, parçalarını klasöre ayrı dosyalar olarak koyar. Dinimiz İslam'da konu listesi, kılavuz ve uygulamanın çalışması için gereken .NET tek dosyanın içindedir.
+            Eksik bir şey yoktur. Birçok program, parçalarını klasöre ayrı dosyalar olarak koyar. İslami Bilgiler'de konu listesi, kılavuz ve uygulamanın çalışması için gereken .NET tek dosyanın içindedir.
             # Ayarlarım, yer imlerim ve indirdiğim yazılar nerede durur?
-            Kendi kullanıcı klasörünüzde: %LocalAppData%\DinimizIslam. Bu yüzden uygulama güncellenince ya da kaldırılınca silinmezler. Aynı bilgisayarda ayrı Windows hesabı kullanan herkesin ayarları da ayrıdır.
+            Kendi kullanıcı klasörünüzde: %LocalAppData%\IslamiBilgiler. Bu yüzden uygulama güncellenince ya da kaldırılınca silinmezler. Aynı bilgisayarda ayrı Windows hesabı kullanan herkesin ayarları da ayrıdır.
             """)
     ];
 
@@ -264,7 +264,7 @@ public static partial class Kilavuz
         var sb = new StringBuilder($$"""
             <!DOCTYPE html>
             <html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>Dinimiz İslam kullanım kılavuzu</title>
+            <title>İslami Bilgiler kullanım kılavuzu</title>
             <style>
             :root{color-scheme:light dark}
             body{font:1.125rem/1.65 'Segoe UI',sans-serif;max-width:44rem;margin:2rem auto;padding:0 1rem}
@@ -273,7 +273,7 @@ public static partial class Kilavuz
             li{margin:.35rem 0}
             a:focus-visible{outline:3px solid;outline-offset:2px}
             </style></head><body>
-            <header><h1>Dinimiz İslam kullanım kılavuzu</h1><p>Sürüm {{K(surum)}}. Geliştiren: Selçuk Uçar.</p></header>
+            <header><h1>İslami Bilgiler kullanım kılavuzu</h1><p>Sürüm {{K(surum)}}. Geliştiren: Selçuk Uçar.</p></header>
             <nav aria-labelledby="icindekiler"><h2 id="icindekiler">İçindekiler</h2><ul>
 
             """);

@@ -4,7 +4,7 @@ using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Threading;
 
-namespace DinimizIslam.Arayuz;
+namespace IslamiBilgiler.Arayuz;
 
 /// <summary>Kurulum seçenekleri: klasör, kısayollar ve bitince açma.</summary>
 public sealed class KurulumPenceresi : Window
@@ -17,9 +17,10 @@ public sealed class KurulumPenceresi : Window
 
     public KurulumPenceresi(Kurulum kurulum, string surum)
     {
-        (Title, Width, SizeToContent, ResizeMode, ShowInTaskbar) = ("Dinimiz İslam Kurulumu", 560, SizeToContent.Height, ResizeMode.NoResize, false);
+        (Title, Width, SizeToContent, ResizeMode, ShowInTaskbar) = ("İslami Bilgiler Kurulumu", 560, SizeToContent.Height, ResizeMode.NoResize, false);
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        var metin = (kurulum.Klasor is { } eski ? $"Dinimiz İslam {surum} kurulacak. Kurulu sürümün yerini alacak; o şu klasörde: {eski}." : $"Dinimiz İslam {surum} bu bilgisayara kurulacak.")
+        var metin = (kurulum.Klasor is { } eski ? $"İslami Bilgiler {surum} kurulacak. Kurulu sürümün yerini alacak; o şu klasörde: {eski}."
+            : kurulum.EskiKlasor is { } onceki ? $"İslami Bilgiler {surum} kurulacak. Önceki adıyla kurulu uygulamanın yerini alacak; o şu klasörde: {onceki}." : $"İslami Bilgiler {surum} bu bilgisayara kurulacak.")
             + " Yaklaşık 70 MB yer gerekir. Ayarlarınız ve yer imleriniz değişmez. Seçenekler arasında Tab ile gezin, başlatmak için Kur düğmesine basın.";
         var bilgi = new TextBox { Text = metin, IsReadOnly = true, TextWrapping = TextWrapping.Wrap, BorderThickness = new(0) };
         AutomationProperties.SetName(bilgi, "Kurulum bilgisi");

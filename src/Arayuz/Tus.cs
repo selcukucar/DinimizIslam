@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Windows.Input;
 
-namespace DinimizIslam.Arayuz;
+namespace IslamiBilgiler.Arayuz;
 
 /// <summary>Kısayolların yazılışı, okunuşu ve kullanılabilirliği.</summary>
 public static class Tus

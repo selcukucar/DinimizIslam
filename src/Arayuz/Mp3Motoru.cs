@@ -1,10 +1,10 @@
 using System.IO;
 using System.Windows.Threading;
-using DinimizIslam.Cekirdek;
+using IslamiBilgiler.Cekirdek;
 using Windows.Media.Core;
 using Windows.Media.Playback;
 
-namespace DinimizIslam.Arayuz;
+namespace IslamiBilgiler.Arayuz;
 
 /// <summary>WPF'in kendi MediaPlayer'ı sitenin https adreslerini açamadığı için Windows'un oynatıcısı kullanılır.</summary>
 /// <param name="gec">Kulaklığın ya da klavyenin sonraki ve önceki tuşuna basılınca bir ya da eksi bir ile çağrılır; oynatma ve duraklatmayı Windows kendisi yapar.</param>
@@ -73,7 +73,7 @@ public sealed class Mp3Motoru : ISesMotoru
         var oge = new MediaPlaybackItem(_kaynak);
         var bilgi = oge.GetDisplayProperties();
         bilgi.Type = Windows.Media.MediaPlaybackType.Music;
-        (bilgi.MusicProperties.Title, bilgi.MusicProperties.Artist) = (b.Metin, "Dinimiz İslam");
+        (bilgi.MusicProperties.Title, bilgi.MusicProperties.Artist) = (b.Metin, "İslami Bilgiler");
         oge.ApplyDisplayProperties(bilgi);
         _oynatici.Source = oge;
         if (_baslangic is null) _oynatici.Play();
