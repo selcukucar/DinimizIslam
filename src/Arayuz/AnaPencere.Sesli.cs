@@ -179,6 +179,17 @@ public partial class AnaPencere
         if (komut.CanExecute(null, this)) komut.Execute(null, this); else Bildir(NedenCalismaz(komut), _kullanici.KisayolHaberi);
     }
 
+    /// <summary>Ayarlar gibi öteki pencereler açıkken de ses denetlenebilsin. Yeni pencere açan ya da metinle ilgili komutlar burada çalışmaz.</summary>
+    private void OtekiPenceredeSes(object s, KeyEventArgs e)
+    {
+        if (e.Handled || s == this || s is KisayolPenceresi || !_ses.Yuklu) return;
+        RoutedUICommand[] komutlar = [Komutlar.Oynat, Komutlar.SesDurdur, Komutlar.SesGeri, Komutlar.SesIleri, Komutlar.SesOnceki, Komutlar.SesSonraki, Komutlar.SesKis, Komutlar.SesAc, Komutlar.SesBilgi];
+        if (komutlar.FirstOrDefault(k => k.InputGestures.OfType<KeyGesture>().Any(h => h.Matches(s, e))) is not { } komut) return;
+        e.Handled = true;
+        if (komut == Komutlar.Oynat) _ses.OynatDuraklat(); // Açık yazının sesine geçmesin; çalmakta olanı yönetir.
+        else if (komut.CanExecute(null, this)) komut.Execute(null, this);
+    }
+
     /// <summary>Çalışamayan kısayol sessiz kalmasın; nedeni söylenir.</summary>
     private void CalismayanKisayol(KeyEventArgs e)
     {

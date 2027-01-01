@@ -75,6 +75,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
         (Agac.ContextMenu, Liste.ContextMenu) = (new(), new());
         YaziMetni.ContextMenu = new ContextMenu(); // Boş da olsa bulunmalı; içi her açılışta doldurulur.
         PreviewKeyDown += (_, e) => { _dokunuldu = true; BoslukTusu(e); OkTusu(e); SesTusu(e); CalismayanKisayol(e); };
+        EventManager.RegisterClassHandler(typeof(Window), PreviewKeyDownEvent, new KeyEventHandler(OtekiPenceredeSes));
         Activated += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Input, OdakSecileneGelsin);
         PreviewMouseDown += (_, _) => _dokunuldu = true;
 

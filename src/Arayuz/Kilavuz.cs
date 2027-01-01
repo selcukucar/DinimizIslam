@@ -56,32 +56,33 @@ public static partial class Kilavuz
             """),
         ("Sesler ve videolar", """
             Yazıda ses varsa açılınca “Ses mevcut” denir. Boşluk tuşu sesi başlatır; yeniden basınca duraklatır, bir daha basınca sürdürür.
-            Boşluk konularda ve yazı listesinde de çalmakta olan sesi duraklatır ve sürdürür. {Oynat} aynı işi pencerenin her yerinde yapar; açık yazının kendi sesi varsa çalmakta olanın yerine onu başlatır.
+            Boşluk konularda ve yazı listesinde de çalmakta olan sesi duraklatır ve sürdürür. {Oynat} aynı işi uygulamanın her yerinde, örneğin arama kutusunda ve Ayarlar penceresinde de yapar. Ana penceredeyken açık yazının kendi sesi varsa çalmakta olanın yerine onu başlatır.
             {SesDurdur} sesi bütünüyle durdurur.
-            {SesGeri} geri, {SesIleri} ileri sarar. Sarma süresini Ayarlar'dan değiştirebilirsiniz.
+            Çalan sesin listesinde ve yazısında sağ ok ileri, sol ok geri sarar. Başka yerlerde bunun için {SesIleri} ileri, {SesGeri} geri sarar. Sarma süresini Ayarlar'dan değiştirebilirsiniz.
             Yazıda birden çok ses varsa {SesSonraki} sonraki, {SesOnceki} önceki bölüme geçer. {SesIlk} ilk, {SesSon} son bölüme gider.
             {SesSure} geçen ve kalan süreyi söyler; örneğin “Geçen 14 saniye, kalan 7 dakika 44 saniye.” {SesBilgi} sesin adını, süresini ve açık olan seçenekleri söyler.
             {Karisik} karışık çalmayı açar, yeniden basınca kapatır. Karışıkta bölümler rastgele sırayla, her biri bir kez çalar.
             {Tekrarla} tekrarlamayı açar, yeniden basınca kapatır. Açıkken liste bitince baştan başlar; tek bir ses çalıyorsa o ses yeniden çalar. Karışık çalma ve tekrarlama uygulama kapanınca kapanır.
-            {SesKis} sesi kısar, {SesAc} açar. Ekran okuyucunuzun sesi değişmez.
+            Aynı yerlerde yukarı ok sesi açar, aşağı ok kısar. Başka yerlerde {SesAc} açar, {SesKis} kısar. Ekran okuyucunuzun sesi değişmez.
             {ArtArda} sesleri art arda çalar. Konular ağacındayken konunun ve alt konularının bütün seslerini, yazı listesindeyken seçili satırdan sonrakileri sırayla çalar. Sesi olmayan yazılar atlanır.
             Art arda çalarken {SesSonraki} yazının son bölümünden sıradaki yazıya geçer. {SesDurdur} hepsini bitirir. Hangi yazılarda ses olduğu tek tek bakılarak bulunur; sesi az olan konularda ilk ses biraz bekletebilir.
             Yarıda bıraktığınız ses, uygulamayı kapatsanız bile sonraki sefer kaldığı yerden sürer. Çok bölümlü yazılarda en son dinlediğiniz bölüm açılır. {SesBasa} sesi baştan başlatır.
             {Uyku} uyku zamanlayıcısını açar. Süreyi ya da “Bu bölüm bitince”yi seçip Enter'a basın. Süre dolunca ses sessizce duraklar. {SesBilgi} kalan süreyi de söyler.
             YouTube ve Vimeo videoları da aynı tuşlarla uygulamanın içinde çalar. Uygulama içinde çalınmasına izin verilmeyen videolar tarayıcıda açılır.
-            Klavyenizdeki ya da kulaklığınızdaki oynat, duraklat, sonraki ve önceki tuşları, uygulama arka plandayken de sesleri yönetir.
+            Başka bir programa geçtiğinizde uygulamanın kısayolları çalışmaz, çünkü tuşlar o programa gider. O zaman klavyenizdeki ya da kulaklığınızdaki oynat, duraklat, sonraki ve önceki tuşlarını kullanın; uygulama arka plandayken de sesleri yönetirler.
             Sitede dosyası bulunmayan bir bölüme gelinirse söylenir ve sonraki bölüme geçilir.
             Videolar ve indirmediğiniz sesler için internet gerekir.
             """),
         ("Ses kısayolları nerede çalışır", """
             Tek harfli ses kısayolları, bir ses açıkken iki yerde çalışır: yazı metninde ve çalan sesin bulunduğu listede. Ses duraklatılmışken de çalışırlar.
             Konular ağacında ve başka listelerde harfler her zamanki gibi o harfle başlayan satıra gider. Arama kutusunda da yazı yazar.
-            Ctrl'li kısayollar ve işlev tuşları pencerenin her yerinde çalışır. Aynı komutlar Ses menüsünde de bulunur.
+            Ctrl'li kısayollar ve F7, F8 gibi işlev tuşları ana pencerenin her yerinde çalışır. Oynatma, durdurma, sarma, bölüm değiştirme ve ses düzeyi için olanlar Ayarlar gibi öteki pencerelerimizde de geçerlidir. Aynı komutlar Ses menüsünde de bulunur.
             Bütün bu kısayolları Ayarlar'ın Kısayollar sekmesinden değiştirebilir ya da kaldırabilirsiniz.
             """),
         ("Ses çalarken ok tuşları", """
             Çalan sesin bulunduğu listede ya da çalan yazının metnindeyken ok tuşları sesi yönetir.
             Yukarı ok sesi açar, aşağı ok kısar. Sağ ok ileri, sol ok geri sarar.
+            {SesGeri}, {SesIleri}, {SesKis} ve {SesAc} de aynı işleri yapar. İkisini birden öğrenmeniz gerekmez: çalan sesin yanındayken okları, konular ağacı ya da arama kutusu gibi başka bir yerdeyken bu tuşları kullanın.
             Konular ağacında, başka bir listede ya da başka bir yazıda oklar her zamanki gibi gezinir; ses çalmaya devam eder. Örneğin listeden Shift+Tab ile konular ağacına geçip başka konulara bakabilirsiniz.
             Çalan sesin listesinde oklarla gezinmek için boşluk tuşuyla sesi duraklatın. Sesi sürdürünce oklar yine sesi yönetir.
             Okların ses çalarken orada da gezinmesini isterseniz {OkTuslari} okları bütünüyle gezinmeye ayırır. Aynı tuş eski hâline döndürür. Bu seçenek Ayarlar'ın Ses sekmesinde de vardır.
