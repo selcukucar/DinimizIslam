@@ -27,7 +27,7 @@ public static partial class Kilavuz
             """),
         ("Yazı okuma", """
             Yazı açılınca imleç başlıkta durur. Ok tuşlarıyla satır satır, Ctrl ile sağ ve sol okla kelime kelime okuyabilirsiniz.
-            Metni {Buyut} ile büyütür, {Kucult} ile küçültürsünüz.
+            Metni {Buyut} ile büyütür, {Kucult} ile küçültürsünüz. Konular ve yazı listesi de metinle birlikte büyür.
             Birçok yazı suallere ayrılmıştır. {SonrakiSual} sonraki suale, {OncekiSual} önceki suale gider ve suali söyler. Cevabı okumak için aşağı oka basın.
             {YazidaBul} açık yazının içinde kelime bulur. {SonrakiEslesme} kelimenin geçtiği sonraki yere, {OncekiEslesme} önceki yere gider.
             {Geri} önceki yazıya, kaldığınız yere döndürür.
@@ -59,8 +59,10 @@ public static partial class Kilavuz
             Boşluk konularda ve yazı listesinde de çalmakta olan sesi duraklatır ve sürdürür. {Oynat} aynı işi pencerenin her yerinde yapar; açık yazının kendi sesi varsa çalmakta olanın yerine onu başlatır.
             {SesDurdur} sesi bütünüyle durdurur.
             {SesGeri} geri, {SesIleri} ileri sarar. Sarma süresini Ayarlar'dan değiştirebilirsiniz.
-            Yazıda birden çok ses varsa {SesSonraki} sonraki, {SesOnceki} önceki bölüme geçer.
-            {SesBilgi} çalan sesin adını ve süresini söyler.
+            Yazıda birden çok ses varsa {SesSonraki} sonraki, {SesOnceki} önceki bölüme geçer. {SesIlk} ilk, {SesSon} son bölüme gider.
+            {SesSure} geçen ve kalan süreyi söyler; örneğin “Geçen 14 saniye, kalan 7 dakika 44 saniye.” {SesBilgi} sesin adını, süresini ve açık olan seçenekleri söyler.
+            {Karisik} karışık çalmayı açar, yeniden basınca kapatır. Karışıkta bölümler rastgele sırayla, her biri bir kez çalar.
+            {Tekrarla} tekrarlamayı açar, yeniden basınca kapatır. Açıkken liste bitince baştan başlar; tek bir ses çalıyorsa o ses yeniden çalar. Karışık çalma ve tekrarlama uygulama kapanınca kapanır.
             {SesKis} sesi kısar, {SesAc} açar. Ekran okuyucunuzun sesi değişmez.
             {ArtArda} sesleri art arda çalar. Konular ağacındayken konunun ve alt konularının bütün seslerini, yazı listesindeyken seçili satırdan sonrakileri sırayla çalar. Sesi olmayan yazılar atlanır.
             Art arda çalarken {SesSonraki} yazının son bölümünden sıradaki yazıya geçer. {SesDurdur} hepsini bitirir. Hangi yazılarda ses olduğu tek tek bakılarak bulunur; sesi az olan konularda ilk ses biraz bekletebilir.
@@ -70,6 +72,12 @@ public static partial class Kilavuz
             Klavyenizdeki ya da kulaklığınızdaki oynat, duraklat, sonraki ve önceki tuşları, uygulama arka plandayken de sesleri yönetir.
             Sitede dosyası bulunmayan bir bölüme gelinirse söylenir ve sonraki bölüme geçilir.
             Videolar ve indirmediğiniz sesler için internet gerekir.
+            """),
+        ("Ses kısayolları nerede çalışır", """
+            Tek harfli ses kısayolları, bir ses açıkken iki yerde çalışır: yazı metninde ve çalan sesin bulunduğu listede. Ses duraklatılmışken de çalışırlar.
+            Konular ağacında ve başka listelerde harfler her zamanki gibi o harfle başlayan satıra gider. Arama kutusunda da yazı yazar.
+            Ctrl'li kısayollar ve işlev tuşları pencerenin her yerinde çalışır. Aynı komutlar Ses menüsünde de bulunur.
+            Bütün bu kısayolları Ayarlar'ın Kısayollar sekmesinden değiştirebilir ya da kaldırabilirsiniz.
             """),
         ("Ses çalarken ok tuşları", """
             Çalan sesin bulunduğu listede ya da çalan yazının metnindeyken ok tuşları sesi yönetir.
@@ -83,7 +91,8 @@ public static partial class Kilavuz
             {SesliYayinlar} konular ağacındaki Sesli Yayınlar konusuna gider.
             Sesli kitaplar bölümünde Tam İlmihâl, Mektûbât Tercemesi, İslâm Ahlâkı, Herkese Lâzım Olan Îmân, Namâz Kitâbı ve Hakîkat Kitâbevi'nin öteki Türkçe kitapları vardır.
             Bir kitabı seçip Enter'a basın; bölümleri listelenir. Bölümde Enter'a basınca çalmaya başlar ve bitince sonraki bölüme geçer. {SesSonraki} sonraki, {SesOnceki} önceki bölüme gider.
-            Kitaba sonra döndüğünüzde kaldığınız bölüm kendiliğinden seçilir ve “burada kaldınız” diye okunur. Kitabın üzerindeyken {ArtArda} de kaldığınız yerden sürdürür.
+            Bölüm değişince listedeki seçim de çalan bölüme geçer ve satır “çalıyor” diye okunur. Siz listede başka bir satıra geçtiyseniz yeriniz değişmez.
+            Kitaba sonra döndüğünüzde kaldığınız bölüm kendiliğinden seçilir. Yarıda bıraktığınız bölümler “3 dakika 20 saniyede kaldınız” gibi, yeni başlayıp bıraktığınız bölüm “son dinlediğiniz” diye okunur. Kitabın üzerindeyken {ArtArda} de kaldığınız yerden sürdürür.
             Sesli dini konular, soru ve cevaplar bölümünde iman, namaz, oruç, zekât, aile gibi konulara ayrılmış 3.700’den çok ses vardır.
             Ayrıca Sevgili Peygamberim, Evliyalar, Eshab-ı Kiram, Tarih ve Çocuk serileri, ilahiler ve sesli şiirler bulunur.
             Bir bölümü adıyla bulmak için {Ara} ile arayın; sonuçlarda “ses” diye okunur.
@@ -160,20 +169,29 @@ public static partial class Kilavuz
         ("Ayarlar", """
             {Ayarlar} ayarlar penceresini açar. Pencerede beş sekme vardır; sekme adındayken sağ ve sol okla, pencerenin her yerinde Ctrl+Tab ile gezebilirsiniz.
             Genel: tema, yazı boyutu ve açılışta devam etme.
-            Bildirimler: hangi bilgilerin kendiliğinden söyleneceği.
+            Bildirimler: hangi bilgilerin kendiliğinden söyleneceği. Sonraki bölümde anlatılır.
             Ses: sarma süresi, ses düzeyi, bölüm bitince ne olacağı, kaldığı yerden sürdürme ve ses çalarken ok tuşları.
             Kısayollar: bütün kısayolların listesi ve değiştirilmesi.
             Veriler: kayıtlı yazılar, indirilen sesler, okuma geçmişi, yedekleme ve geri yükleme.
             Değişiklikler Kaydet düğmesine basınca geçerli olur. Yalnızca Veriler sekmesindeki işlemler hemen yapılır.
             """),
+        ("Bildirimler", """
+            Ayarlar penceresindeki Bildirimler sekmesinde uygulamanın kendiliğinden söylediği her bilgi için bir kutu vardır. Kutular Tab ile gezilir, boşlukla işaretlenir. İşareti kaldırdığınız bilgi söylenmez, yalnız durum çubuğunda yazar.
+            Konular ve yazılar: yazıda ses, bağlantı, birden çok sual ve yer imi olduğu; konu genişletilince alt konu ve yazı sayısı; aramada sonuç sayısı; imsakiye ve dini günlerde hangi günün seçili olduğu.
+            Ses dinlerken: yeni başlayan bölümün adı; sesin duraklatıldığı, sürdürüldüğü ve durdurulduğu; sesin bittiği; ses düzeyi ve sarınca gelinen yer.
+            Genel bildirimler: günün yazısının adı, uzun süren işlerde ilerleme, indirmenin bittiği, duyuruların sonundaki kısayol ipuçları ve kısayolun neden çalışmadığı.
+            Hatalar ve {SesSure} gibi sizin sorduğunuz bilgiler her zaman söylenir.
+            Yeni yazıların ve yeni sürümün haber verilmesi Genel sekmesindedir; oradan kapatırsanız uygulama bunlara açılışta hiç bakmaz.
+            """),
         ("Kısayolları değiştirme", """
             Ayarlar penceresinde Kısayollar sekmesine gidin. Listeden komutu seçip Enter'a basın.
             Açılan pencerede istediğiniz tuşlara birlikte basın. Kısayol uygunsa söylenir; Enter ile kaydedin.
             Kısayol başka bir komutta kullanılıyorsa ya da uygulama için gerekliyse nedeni söylenir. O zaman başka tuşlar deneyin.
-            Harf ve rakamlar Ctrl ile birlikte kullanılmalıdır. F1, F2 gibi işlev tuşları tek başına da olur.
+            Harf ve rakamlar Ctrl ile birlikte kullanılmalıdır. Yalnız Ses grubundaki komutlara tek başına harf ya da rakam da verebilirsiniz. F1, F2 gibi işlev tuşları tek başına da olur.
             “Kısayolu kaldır” o komutu kısayolsuz bırakır; komut menüde kalır.
             “Seçileni varsayılana döndür” ve “Tümünü varsayılana döndür” ilk kısayolları geri getirir.
             Son olarak ayarlar penceresinde Kaydet'e basın. Menüler ve bu kılavuz yeni kısayollarınızı gösterir.
+            Kısayol o anda işe yaramıyorsa nedeni söylenir; örneğin “Çalan ses yok.”
             Bastığınız tuşlar uygulamaya ulaşmıyorsa, ekran okuyucunuz ya da başka bir program aynı kısayolu kullanıyor olabilir.
             """),
         ("Yedekleme", """
@@ -202,6 +220,7 @@ public static partial class Kilavuz
             “Siteye ulaşılamadı” deniyorsa internet bağlantınızı denetleyin. Kayıtlı yazılar yine açılır.
             “Sayfa okunamadı” deniyorsa sitenin tasarımı değişmiş olabilir. Yazıyı tarayıcıda okuyabilirsiniz; uygulamanın güncellenmesi gerekir.
             Yazıların içinde arama az sonuç veriyorsa bütün yazılar indirilmemiş olabilir.
+            Uygulamanın son söylediğini yeniden duymak için ekran okuyucunuzun durum çubuğunu okuma komutunu kullanabilirsiniz.
             Ok tuşlarıyla listede gezinemiyorsanız o listeden bir ses çalıyor olabilir. Boşlukla duraklatın ya da {OkTuslari} ile okları gezinmeye ayırın.
             Bir yazı listede yoksa konu listesini {Yenile} ile yenileyin.
             Çözemediğiniz bir sorunu Yardım menüsündeki “Sorun bildir” ile iletebilirsiniz. Sorunu yazıp “GitHub'da aç” düğmesine basın; bildirim tarayıcınızda doldurulmuş hâlde açılır, oradaki Create düğmesiyle gönderirsiniz. Bunun için ücretsiz bir GitHub hesabı gerekir ve bildirim herkese açık yayımlanır.
@@ -250,6 +269,7 @@ public static partial class Kilavuz
             Escape: Metinden listeye, listeden konulara döner. Kendi listenizin içindeyken listelerinize döner.
             Sağ ok: Konuyu genişletir, sayıları söyler.
             Delete: Sık kullanılanlar, son okunanlar, yer imleri, indirilen sesler ve kendi listelerinizden seçili satırı çıkarır.
+            Oklar: Ses çalarken, çalan sesin listesinde ve yazısında sesi açıp kısar, ileri geri sarar.
             Boşluk: Sesi duraklatır ve sürdürür; yazı metnindeyken yazının sesini başlatır.
             Alt+F4: Uygulamayı kapatır.
             """).ToString();

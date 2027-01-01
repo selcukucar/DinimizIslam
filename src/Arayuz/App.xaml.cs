@@ -33,8 +33,10 @@ public partial class App : Application
             Shutdown(1);
             return;
         }
-        MessageBox.Show($"Beklenmeyen bir hata oluştu, son işlem tamamlanamamış olabilir. Uygulamayı kullanmaya devam edebilirsiniz. Yardım menüsündeki Sorun bildir ile bize yazabilirsiniz.\n\n{e.Exception.Message}",
-            "İslami Bilgiler", MessageBoxButton.OK, MessageBoxImage.Warning);
+        var ileti = $"Beklenmeyen bir hata oluştu, son işlem tamamlanamamış olabilir. Uygulamayı kullanmaya devam edebilirsiniz. Yardım menüsündeki Sorun bildir ile bize yazabilirsiniz.\n\n{e.Exception.Message}";
+        // Ekran okuyucuların tam okuduğu kendi penceremiz; o da açılamazsa Windows'unki.
+        try { Soru.Bildir(Windows.OfType<Window>().LastOrDefault(p => p.IsActive) ?? MainWindow, ileti); }
+        catch (Exception) { MessageBox.Show(ileti, "İslami Bilgiler", MessageBoxButton.OK, MessageBoxImage.Warning); }
     }
 
     protected override void OnExit(ExitEventArgs e)

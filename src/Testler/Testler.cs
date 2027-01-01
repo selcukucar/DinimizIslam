@@ -715,6 +715,132 @@ public class OynaticiTestleri
         Assert.Equal(2, yonler.Count);
     }
 
+    private static List<Baglanti> Uzun(int n) => [.. Enumerable.Range(1, n).Select(i => new Baglanti(BaglantiTuru.Ses, $"{i}", $"https://x/{i}.mp3"))];
+
+    [Fact]
+    public void Gecen_ve_kalan_sure_soylenir()
+    {
+        _o.Cal(1, L, 0);
+        _m.Konum = TimeSpan.FromSeconds(136.4);
+        _o.GecenKalan();
+        Assert.Equal("Geçen 2 dakika 16 saniye, kalan 7 dakika 44 saniye.", _haber[^1]);
+    }
+
+    [Fact]
+    public void Kapatilan_haberler_soylenmez_hata_soylenir()
+    {
+        var sessiz = new List<string>();
+        _o.Sessiz = sessiz.Add;
+        (_k.DuraklatHaberi, _k.SesBittiHaberi) = (false, false);
+        _o.Cal(1, Uzun(1), 0);
+        int n = _haber.Count;
+        _o.OynatDuraklat();
+        _o.OynatDuraklat();
+        _m.Bit();
+        Assert.Equal(n, _haber.Count);
+        Assert.Equal(["Duraklatıldı.", "Devam ediyor.", "Ses bitti."], sessiz);
+        _o.Cal(1, Uzun(1), 0);
+        _m.Kop();
+        Assert.Equal("koptu", _haber[^1]);
+    }
+
+    [Fact]
+    public void Eski_ayar_dosyasinda_yeni_bildirimler_acik_gelir()
+    {
+        var dosya = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".json");
+        try
+        {
+            File.WriteAllText(dosya, """{"SesHaberi":false}""");
+            var k = Kullanici.Yukle(dosya);
+            Assert.False(k.SesHaberi);
+            Assert.True(k is { YerImiHaberi: true, BolumHaberi: true, IpucuHaberi: true, KisayolHaberi: true });
+            k.IpucuHaberi = false;
+            k.Kaydet(dosya);
+            Assert.False(Kullanici.Yukle(dosya).IpucuHaberi);
+        }
+        finally { File.Delete(dosya); }
+    }
+
+    [Fact]
+    public void Ilk_ve_son_bolume_gidilir()
+    {
+        _o.Cal(1, Uzun(5), 2);
+        _o.UcaGit(true);
+        Assert.Equal("https://x/5.mp3", _o.Adres);
+        _o.UcaGit(true);
+        Assert.Equal("Son bölümdesiniz.", _haber[^1]);
+        _m.Kop(true); // Sondaki sitede yoksa bir öncekine gelir.
+        Assert.Equal("https://x/4.mp3", _o.Adres);
+        _o.UcaGit(false);
+        Assert.Equal("https://x/1.mp3", _o.Adres);
+    }
+
+    [Fact]
+    public void Tekrarlama_listeyi_basa_dondurur_tek_sesi_haber_vermeden_yineler()
+    {
+        _o.Tekrarla = true;
+        _o.Cal(1, Uzun(2), 1);
+        _m.Bit();
+        Assert.Equal("https://x/1.mp3", _o.Adres);
+        _o.BolumDegistir(-1);
+        Assert.Equal("https://x/2.mp3", _o.Adres);
+        _o.Cal(1, Uzun(1), 0);
+        int n = _haber.Count;
+        _m.Bit();
+        Assert.Equal((true, 0.0, n), (_o.Caliyor, _m.Konum.TotalSeconds, _haber.Count));
+        _o.SonrakineGec = false;
+        _o.Cal(1, Uzun(3), 1);
+        _m.Bit();
+        Assert.Equal("https://x/2.mp3", _o.Adres);
+    }
+
+    [Fact]
+    public void Tekrarlarken_hepsi_olu_sesler_sonsuza_kadar_denenmez()
+    {
+        _o.Tekrarla = true;
+        _o.Cal(1, Uzun(3), 0);
+        _m.Bit();
+        for (int i = 0; i < 20 && _o.Yuklu; i++) _m.Kop(true);
+        Assert.False(_o.Yuklu);
+    }
+
+    [Fact]
+    public void Karisik_calmada_her_bolum_bir_kez_calar_ve_geri_donulur()
+    {
+        _o.Karisik = true;
+        _o.Cal(1, Uzun(20), 7);
+        var calan = new List<string> { _o.Adres! };
+        for (int i = 0; i < 19; i++) { _m.Bit(); calan.Add(_o.Adres!); }
+        Assert.Equal(("https://x/8.mp3", 20), (calan[0], calan.Distinct().Count()));
+        Assert.NotEqual(Enumerable.Range(1, 20).Select(i => $"https://x/{i}.mp3"), calan);
+        _o.BolumDegistir(-1);
+        Assert.Equal(calan[^2], _o.Adres);
+        _o.Karisik = false;
+        int simdi = int.Parse(calan[^2][10..^4]);
+        _o.BolumDegistir(simdi < 20 ? 1 : -1);
+        Assert.Equal($"https://x/{(simdi < 20 ? simdi + 1 : 19)}.mp3", _o.Adres);
+    }
+
+    [Fact]
+    public void Karisik_ve_tekrar_yeni_tura_az_once_bitenle_baslamaz()
+    {
+        (_o.Karisik, _o.Tekrarla) = (true, true);
+        _o.Cal(1, Uzun(3), 0);
+        for (int i = 0; i < 60; i++) { var once = _o.Adres; _m.Bit(); Assert.NotEqual(once, _o.Adres); }
+    }
+
+    [Fact]
+    public void Bolum_haberi_kisa_ve_satirda_okunacak_bicimiyle_gelir()
+    {
+        (string Uzun, string Kisa, string Satirda) h = default;
+        _o.BolumHaberi = (u, k, s) => h = (u, k, s);
+        _o.Cal(1, Uzun(3), 0, "Kitap");
+        Assert.Equal(("Çalıyor: Kitap, 1, 1 / 3", "Çalıyor: Kitap, 1, 1 / 3", ""), h);
+        _k.SesYeriYaz("https://x/2.mp3", 80, 600);
+        _m.Bit();
+        Assert.Equal(("Çalıyor: Kitap, 2, 2 / 3, kaldığı yerden, 1 dakika 20 saniye", "2, 2 / 3, kaldığı yerden, 1 dakika 20 saniye", "kaldığı yerden, 1 dakika 20 saniye"), h);
+    }
+
     [Fact]
     public void Indirilmis_ses_dosyadan_calar()
     {
@@ -830,6 +956,24 @@ public class SualVeListeTestleri
         Assert.Equal(5, (await s.Gec(1, null, default))!.Value.YaziId);
         Assert.Null(await s.Gec(1, null, default));
         Assert.Equal(3, (await s.Gec(-1, null, default))!.Value.YaziId);
+    }
+
+    [Fact]
+    public async Task Karisan_sira_hepsini_bir_kez_verir_ve_asil_sirasina_doner()
+    {
+        var s = new SesSirasi([.. Enumerable.Range(1, 12).Select(Y)], (o, _) => Task.FromResult(o.Id == 5 ? new SatirSesi(0, [], [Y(50), Y(51)]) : new SatirSesi(o.Id, Ses)));
+        Assert.Equal(1, (await s.Gec(1, null, default))!.Value.YaziId);
+        s.Karistir(true);
+        var l = new List<int> { 1 };
+        while (await s.Gec(1, null, default) is { } b) l.Add(b.YaziId);
+        Assert.Equal([1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 50, 51], l.Order());
+        s.Karistir(false);
+        s.Uca(false);
+        Assert.Equal(1, (await s.Gec(1, null, default))!.Value.YaziId);
+        for (int i = 0; i < 4; i++) await s.Gec(1, null, default);
+        Assert.Equal(51, (await s.Gec(1, null, default))!.Value.YaziId);
+        s.Uca(true);
+        Assert.Equal(12, (await s.Gec(-1, null, default))!.Value.YaziId);
     }
 
     [Fact]

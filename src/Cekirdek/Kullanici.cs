@@ -46,6 +46,17 @@ public sealed class Kullanici
     public bool KonuSayisiHaberi { get; set; } = true;
     public bool BaglantiHaberi { get; set; } = true;
     public bool SualHaberi { get; set; } = true;
+    public bool YerImiHaberi { get; set; } = true;
+    public bool AramaHaberi { get; set; } = true;
+    public bool TakvimHaberi { get; set; } = true;
+    public bool BolumHaberi { get; set; } = true;
+    public bool DuraklatHaberi { get; set; } = true;
+    public bool SesBittiHaberi { get; set; } = true;
+    public bool DuzeyHaberi { get; set; } = true;
+    public bool IlerlemeHaberi { get; set; } = true;
+    public bool IndirmeHaberi { get; set; } = true;
+    public bool IpucuHaberi { get; set; } = true;
+    public bool KisayolHaberi { get; set; } = true;
     public int AtlamaSuresi { get; set; } = 10;
     public bool SonrakineGec { get; set; } = true;
     public bool SesteDevam { get; set; } = true;

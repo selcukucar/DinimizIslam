@@ -58,10 +58,12 @@ public partial class AnaPencere : Window, IVeriIslemleri
         _kullaniciDosyasi = Path.Combine(klasor, "kullanici.json");
         bool ilkAcilis = !File.Exists(_kullaniciDosyasi);
         _kullanici = Kullanici.Yukle(_kullaniciDosyasi);
-        _ses = new SesOynatici(new Mp3Motoru(_site.DosyaYok, y => { if (_ses?.Yuklu == true) _ses.BolumDegistir(y); }), new VideoMotoru(VideoAlani, klasor, Tarayici), _kullanici.SesDuzeyi, Bildir,
+        _ses = new SesOynatici(new Mp3Motoru(_site.DosyaYok, y => { if (_ses?.Yuklu == true) _ses.BolumDegistir(y); }), new VideoMotoru(VideoAlani, klasor, Tarayici), _kullanici.SesDuzeyi, m => { Bildir(m); NotlariYenile(); },
             () => _kullanici, _sesler.Yerel);
         _ses.SiraDisi = SiraDisi;
-        _ses.Anlik = m => { Durum.Text = m; Haber.Soyle(Durum, m, true); };
+        _ses.BolumHaberi = BolumBasladi;
+        _ses.Anlik = m => { Durum.Text = m; if (_kullanici.DuzeyHaberi) Haber.Soyle(Durum, m, true); };
+        _ses.Sessiz = m => { Durum.Text = m; NotlariYenile(); };
         _yeniler = new YeniYazilar(Path.Combine(klasor, "yeniler.json"));
         _imsakiyeler = new ImsakiyeDeposu(_site, Path.Combine(klasor, "imsakiyeler"));
         _uyku.Tick += (_, _) => UykuDoldu();
@@ -72,7 +74,8 @@ public partial class AnaPencere : Window, IVeriIslemleri
         AyarlariUygula();
         (Agac.ContextMenu, Liste.ContextMenu) = (new(), new());
         YaziMetni.ContextMenu = new ContextMenu(); // Boş da olsa bulunmalı; içi her açılışta doldurulur.
-        PreviewKeyDown += (_, e) => { _dokunuldu = true; BoslukTusu(e); OkTusu(e); };
+        PreviewKeyDown += (_, e) => { _dokunuldu = true; BoslukTusu(e); OkTusu(e); SesTusu(e); CalismayanKisayol(e); };
+        Activated += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Input, OdakSecileneGelsin);
         PreviewMouseDown += (_, _) => _dokunuldu = true;
 
         DiziniGoster(_dizinServisi.Yukle());
@@ -152,9 +155,9 @@ public partial class AnaPencere : Window, IVeriIslemleri
 
     private void KonuyuListele(KonuDugumu d)
     {
-        var (kalan, not) = d.Konu.Id == Imsakiye.Kok ? (d.Konu.Ogeler.FindIndex(o => o.Adres == Imsakiye.Taban + _kullanici.ImsakiyeSehri), "son seçtiğiniz")
-            : (_kullanici.KalinanSatir(d.Konu.Ogeler), "burada kaldınız");
-        ListeyiDoldur(d.Konu.Ogeler.Select((o, i) => new Satir(o, i == kalan ? not : "")), d.Baslik, ListeTuru.Konu);
+        bool sehirler = d.Konu.Id == Imsakiye.Kok;
+        int kalan = sehirler ? d.Konu.Ogeler.FindIndex(o => o.Adres == Imsakiye.Taban + _kullanici.ImsakiyeSehri) : _kullanici.KalinanSatir(d.Konu.Ogeler);
+        ListeyiDoldur(d.Konu.Ogeler.Select((o, i) => new Satir(o, sehirler && i == kalan ? "son seçtiğiniz" : "")), d.Baslik, ListeTuru.Konu);
         if (kalan <= 0) return;
         Liste.SelectedIndex = kalan;
         Liste.ScrollIntoView(Liste.SelectedItem);
@@ -164,6 +167,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
     {
         _listeTuru = tur;
         var liste = satirlar.ToList();
+        NotlariYaz(liste);
         Liste.ItemsSource = liste;
         if (liste.Count > 0) { Liste.SelectedIndex = 0; Liste.ScrollIntoView(liste[0]); }
         ListeBasligi.Text = $"{ad} ({liste.Count})";
@@ -311,7 +315,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
         var bulunan = _arama.Bul(sorgu);
         if (bulunan.Count == 0) { Bildir($"“{sorgu}” için sonuç bulunamadı."); return; }
         ListeyiDoldur(bulunan.Select(b => new Satir(b.Oge, b.KonuAdi)), "Arama sonuçları", ListeTuru.Arama);
-        Bildir($"{bulunan.Count} sonuç bulundu.");
+        Bildir($"{bulunan.Count} sonuç bulundu.", _kullanici.AramaHaberi);
         ListeyeOdaklan();
     }
 
@@ -345,7 +349,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
                 ? $" Yalnızca kayıtlı {taranan} yazıda arandı. Hepsinde aramak için Dosya menüsünden bütün yazıları indirin." : "";
             if (bulunan.Count == 0) { Bildir($"“{sorgu}” için sonuç bulunamadı.{kapsam}"); return; }
             ListeyiDoldur(bulunan.Select(o => new Satir(o, _arama.KonuAdi(o.Id), Sorgu: sorgu)), "Arama sonuçları", ListeTuru.Arama);
-            Bildir($"{bulunan.Count} sonuç bulundu.{kapsam}");
+            Bildir($"{bulunan.Count} sonuç bulundu.{kapsam}", _kullanici.AramaHaberi || kapsam.Length > 0);
             ListeyeOdaklan();
         }
         catch (OperationCanceledException) { }
@@ -529,8 +533,11 @@ public partial class AnaPencere : Window, IVeriIslemleri
 
     private void SesOnceki(object s, RoutedEventArgs e) => _ses.BolumDegistir(-1);
     private void SesSonraki(object s, RoutedEventArgs e) => _ses.BolumDegistir(1);
+    private void SesIlk(object s, RoutedEventArgs e) { if (_sira is null) _ses.UcaGit(false); else SiraninUcuna(false); }
+    private void SesSon(object s, RoutedEventArgs e) { if (_sira is null) _ses.UcaGit(true); else SiraninUcuna(true); }
+    private void SesSure(object s, RoutedEventArgs e) => _ses.GecenKalan();
 
-    private void SesBilgi(object s, RoutedEventArgs e) => _ses.Bilgi(_ses.BolumSonundaDur ? ". Bölüm bitince duracak" : _uyku.IsEnabled ? $". Uyku zamanlayıcısı: {KalanUyku()}" : "");
+    private void SesBilgi(object s, RoutedEventArgs e) => _ses.Bilgi((_karisik ? ", karışık" : "") + (_tekrarla ? ", tekrarlanıyor" : "") + (_ses.BolumSonundaDur ? ". Bölüm bitince duracak" : _uyku.IsEnabled ? $". Uyku zamanlayıcısı: {KalanUyku()}" : ""));
     private void SesGeri(object s, RoutedEventArgs e) => _ses.Atla(-1);
     private void SesIleri(object s, RoutedEventArgs e) => _ses.Atla(1);
     private void SesKis(object s, RoutedEventArgs e) => _ses.SesAyarla(-0.1);
@@ -717,7 +724,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
                 bool soyle = y / 25 > _guncelYuzde / 25 && y < 100;
                 _guncelYuzde = y;
                 var m = $"Güncelleme indiriliyor: yüzde {y}.";
-                if (soyle) Bildir(m); else Durum.Text = m;
+                Bildir(m, soyle && _kullanici.IlerlemeHaberi);
             });
             await Task.Run(() => g.Indir(dosya, App.YeniDosya, ((IProgress<int>)ilerleme).Report, iptal.Token), iptal.Token);
         }
@@ -821,7 +828,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
         var iptal = _acilan = new CancellationTokenSource();
         Durum.Text = "Açılıyor…";
         var haber = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        haber.Tick += (_, _) => { haber.Stop(); Bildir("Açılıyor…"); };
+        haber.Tick += (_, _) => { haber.Stop(); Bildir("Açılıyor…", _kullanici.IlerlemeHaberi); };
         haber.Start();
         try
         {
@@ -883,7 +890,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
                 if (_indirme is not null && i.Biten % 20 == 0) Durum.Text = $"Yazılar indiriliyor: {i.Biten} / {i.Toplam}";
             });
             var (indirilen, atlanan) = await _yazilar.TumunuIndir(nolar, ilerleme, iptal: _indirme.Token);
-            Bildir($"İndirme bitti. {indirilen} yazı indirildi." + (atlanan > 0 ? $" {atlanan} yazı sitede açılamadı." : ""));
+            Bildir($"İndirme bitti. {indirilen} yazı indirildi." + (atlanan > 0 ? $" {atlanan} yazı sitede açılamadı." : ""), _kullanici.IndirmeHaberi || atlanan > 0);
         }
         catch (OperationCanceledException) when (_indirme.IsCancellationRequested)
         {
@@ -931,7 +938,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
         Durum.Text = "Yazı açılıyor…";
         // Kayıtlı yazılar anında açılır; yalnızca bekleme uzarsa sesli haber verilir.
         var haber = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        haber.Tick += (_, _) => { haber.Stop(); Bildir("Yazı açılıyor…"); };
+        haber.Tick += (_, _) => { haber.Stop(); Bildir("Yazı açılıyor…", _kullanici.IlerlemeHaberi); };
         haber.Start();
         try
         {
@@ -957,11 +964,11 @@ public partial class AnaPencere : Window, IVeriIslemleri
             KonumuSakla();
             var haberler = new List<string>();
             int ses = yazi.Sesler.Count, diger = yazi.Baglantilar.Count - ses;
-            if (ses > 0 && _kullanici.SesHaberi) haberler.Add($"Ses mevcut{(ses > 1 ? $", {ses} bölüm" : "")}.{(_ses.Yuklu && _ses.YaziId != id ? Ipucu("Çalmakta olanın yerine bunu oynatmak", Komutlar.Oynat) : " Oynatmak için boşluk tuşu.")}");
+            if (ses > 0 && _kullanici.SesHaberi) haberler.Add($"Ses mevcut{(ses > 1 ? $", {ses} bölüm" : "")}.{(_ses.Yuklu && _ses.YaziId != id ? Ipucu("Çalmakta olanın yerine bunu oynatmak", Komutlar.Oynat) : _kullanici.IpucuHaberi ? " Oynatmak için boşluk tuşu." : "")}");
             if (yerler.Count > 0) haberler.Add($"{yerler.Count} yerde geçiyor.{Ipucu("Sonraki", Komutlar.SonrakiEslesme)}");
             else if (diger > 0 && _kullanici.BaglantiHaberi) haberler.Add($"{diger} bağlantı var.{Ipucu("Açmak", Komutlar.Baglantilar)}");
             if (_kullanici.SualHaberi && Sualler.Yerler(YaziMetni.Text).Count is var sual and > 1) haberler.Add($"{sual} sual var.{Ipucu("Sonraki sual", Komutlar.SonrakiSual)}");
-            if (_kullanici.YerImleri.Count(y => y.YaziId == id) is var isaret and > 0) haberler.Add($"{isaret} yer imi var.");
+            if (_kullanici.YerImiHaberi && _kullanici.YerImleri.Count(y => y.YaziId == id) is var isaret and > 0) haberler.Add($"{isaret} yer imi var.");
             if (ses > 0) YaziYolu.Text += " (ses mevcut)";
             if (haberler.Count > 0) Bildir(string.Join(" ", haberler));
             else Durum.Text = "Yazı açıldı.";
@@ -1083,16 +1090,16 @@ public partial class AnaPencere : Window, IVeriIslemleri
         Ekle(ApplicationCommands.SelectAll, "Tümünü _seç", "Ctrl+A");
         m.Items.Add(new Separator());
         if (secili) { Ekle(Komutlar.ResimKopyala); Ekle(Komutlar.ResimKaydet); }
-        Ekle(Komutlar.MetinKaydet);
+        Ekle(Komutlar.MetinKaydet, "_Metin dosyası olarak kaydet…");
         Ekle(Komutlar.YazidaBul);
         Ekle(Komutlar.Paylas, neyi + " pa_ylaş…");
         m.Items.Add(new Separator());
-        Ekle(Komutlar.SikDegistir, _kullanici.SikMi(yazi.Id) ? "Sık kullanılanlardan çı_kar" : "Sık k_ullanılanlara ekle");
+        Ekle(Komutlar.SikDegistir, _kullanici.SikMi(yazi.Id) ? "Sık k_ullanılanlardan çıkar" : "Sık k_ullanılanlara ekle");
         Ekle(Komutlar.ListeyeEkle);
         Ekle(Komutlar.YerImiEkle);
         if (yazi.Baglantilar.Count > 0) Ekle(Komutlar.Baglantilar);
         if (yazi.Sesler.Count > 0) Ekle(Komutlar.Oynat);
-        if (yazi.Baglantilar.Any(b => b.Tur == BaglantiTuru.Ses)) Ekle(Komutlar.SesIndir);
+        if (yazi.Baglantilar.Any(b => b.Tur == BaglantiTuru.Ses)) Ekle(Komutlar.SesIndir, "S_esleri indir…");
         Ekle(Komutlar.Tarayici, "Tarayıcıda a_ç");
     }
 
@@ -1164,8 +1171,12 @@ public partial class AnaPencere : Window, IVeriIslemleri
     private void Boyut(int fark)
     {
         YaziMetni.FontSize = Math.Clamp(YaziMetni.FontSize + fark, 12, 60);
+        ListeBoyutu();
         Bildir($"Yazı boyutu {YaziMetni.FontSize}");
     }
+
+    /// <summary>Az gören kullanıcı için konular, liste ve durum çubuğu da metinle birlikte büyür; dar sütunlara sığsın diye belli bir yere kadar.</summary>
+    private void ListeBoyutu() => Agac.FontSize = Liste.FontSize = Durum.FontSize = Math.Clamp(YaziMetni.FontSize * 14 / 18, 12, 30);
 
     // ---- Dizin yenileme ----
 
@@ -1266,16 +1277,17 @@ public partial class AnaPencere : Window, IVeriIslemleri
         var tema = _kullanici.Tema switch { Tema.Acik => ThemeMode.Light, Tema.Koyu => ThemeMode.Dark, _ => ThemeMode.System };
         if (Application.Current.ThemeMode != tema) Application.Current.ThemeMode = tema;
         YaziMetni.FontSize = _kullanici.YaziBoyutu;
+        ListeBoyutu();
         _ses.DuzeyKoy(_kullanici.SesDuzeyi);
         (_ses.AtlamaSuresi, _ses.SonrakineGec) = (_kullanici.AtlamaSuresi, _kullanici.SonrakineGec);
         Komutlar.Uygula(_kullanici.Kisayollar);
         // Menü, kısayol yazısını kendiliğinden yenilemez.
         foreach (var m in MenuCubugu.Items.OfType<MenuItem>().SelectMany(u => u.Items.OfType<MenuItem>()))
-            m.CoerceValue(MenuItem.InputGestureTextProperty);
+            if (m.Command is RoutedUICommand k) m.InputGestureText = Komutlar.Tusu(k);
     }
 
     /// <summary>"Oynatmak için F8." gibi bir ipucu; komutun kısayolu yoksa boş metin.</summary>
-    private static string Ipucu(string neIcin, RoutedUICommand k) => Komutlar.Tusu(k) is { Length: > 0 } t ? $" {neIcin} için {t}." : "";
+    private string Ipucu(string neIcin, RoutedUICommand k) => _kullanici.IpucuHaberi && Komutlar.Tusu(k) is { Length: > 0 } t ? $" {neIcin} için {t}." : "";
 
     string IVeriIslemleri.KayitBilgisi()
     {
@@ -1301,6 +1313,7 @@ public partial class AnaPencere : Window, IVeriIslemleri
     {
         _kullanici.Gecmis.Clear();
         _kullanici.SesYerleri.Clear();
+        NotlariYenile();
         _gecmis.Clear();
         if (_listeTuru == ListeTuru.Gecmis && Agac.SelectedItem is KonuDugumu d) KonuyuListele(d);
         return _kullanici.Kaydet(_kullaniciDosyasi) ? "Okuma geçmişi temizlendi." : "Okuma geçmişi diskten silinemedi.";
@@ -1344,9 +1357,10 @@ public partial class AnaPencere : Window, IVeriIslemleri
     private void Cikis(object s, RoutedEventArgs e) => Close();
 
     /// <summary>Durum çubuğuna yazar ve odağı değiştirmeden ekran okuyucuya söyletir.</summary>
-    private void Bildir(string metin)
+    /// <param name="soyle">Ayarlar'daki Bildirimler sekmesinden kapatılabilen haberlerde kullanıcının seçimi.</param>
+    private void Bildir(string metin, bool soyle = true)
     {
         Durum.Text = metin;
-        Haber.Soyle(Durum, metin);
+        if (soyle) Haber.Soyle(Durum, metin);
     }
 }

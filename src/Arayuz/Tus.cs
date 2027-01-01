@@ -3,6 +3,17 @@ using System.Windows.Input;
 
 namespace IslamiBilgiler.Arayuz;
 
+/// <summary>
+/// Tek harfli ses kısayolu ve Ctrl+Z. Windows'un kendi kısayol düzeni bunları kabul etmez ya da metin kutusuna ayırır;
+/// bu nesne menüde görünmek içindir, tuşu ana pencere dinler.
+/// </summary>
+public sealed class SesHareketi(Key tus, ModifierKeys ek, string yazi) : KeyGesture(Key.None, ModifierKeys.None, yazi)
+{
+    public bool Uyar(Key k, ModifierKeys m) => k == tus && m == ek;
+    public bool TekHarf => ek == ModifierKeys.None;
+    public override bool Matches(object hedef, InputEventArgs e) => false;
+}
+
 /// <summary>Kısayolların yazılışı, okunuşu ve kullanılabilirliği.</summary>
 public static class Tus
 {
@@ -26,16 +37,27 @@ public static class Tus
         return (tus, ek);
     }
 
+    /// <summary>Tek başına harf ya da rakam; yalnız ses komutlarında kullanılabilir.</summary>
+    public static bool TekHarf(Key k, ModifierKeys ek) => ek == ModifierKeys.None && (k is >= Key.A and <= Key.Z || k is >= Key.D0 and <= Key.D9);
+
+    private static bool SesTusu(Key k, ModifierKeys ek) => TekHarf(k, ek) || k == Key.Z && ek == ModifierKeys.Control;
+
     /// <summary>Tanınmayan ya da kullanılamayan kısayol için boş döner.</summary>
-    public static KeyGesture? Hareket(string metin)
+    /// <param name="ses">Ses komutlarına tek harf de verilebilir; onları pencere kendisi dinler.</param>
+    public static KeyGesture? Hareket(string metin, bool ses = false)
     {
-        if (Coz(metin) is not { } t || Sorun(t.Tus, t.Ek) is not null) return null;
+        if (Coz(metin) is not { } t || Sorun(t.Tus, t.Ek, ses) is not null) return null;
+        if (SesTusu(t.Tus, t.Ek)) return new SesHareketi(t.Tus, t.Ek, Goster(metin));
         try { return new KeyGesture(t.Tus, t.Ek, Goster(metin)); }
         catch (NotSupportedException) { return null; }
     }
 
     public static string Goster(string metin) => Coz(metin) is { } t
         ? metin[..(metin.LastIndexOf('+') + 1)] + TusAdi(t.Tus) : metin;
+
+    /// <summary>Tek harfin yanında başka kısayol da varsa ikisini birlikte yazar: "B ya da Shift+F9".</summary>
+    public static string Goster(string[] tuslar) => tuslar.Length == 0 ? "" : tuslar.Length > 1 && !tuslar[0].Contains('+')
+        ? string.Join(" ya da ", tuslar.Select(Goster)) : Goster(tuslar[0]);
 
     private static string TusAdi(Key k) => k switch
     {
@@ -58,8 +80,9 @@ public static class Tus
     [DllImport("user32.dll")] private static extern uint MapVirtualKey(uint kod, uint tur);
 
     /// <summary>Kısayol olamayacak tuşlar için nedenini söyler; uygunsa boş döner.</summary>
-    public static string? Sorun(Key k, ModifierKeys ek)
+    public static string? Sorun(Key k, ModifierKeys ek, bool ses = false)
     {
+        if (ses && SesTusu(k, ek)) return null;
         bool ctrl = ek.HasFlag(ModifierKeys.Control), alt = ek.HasFlag(ModifierKeys.Alt);
         bool islev = k is >= Key.F1 and <= Key.F24;
         bool gezinme = k is Key.Left or Key.Right or Key.Up or Key.Down or Key.Home or Key.End or Key.PageUp or Key.PageDown;
@@ -73,7 +96,8 @@ public static class Tus
         if (gezinme) return alt ? null : "Yön tuşları metinde gezinmek için gerekir. Alt ile birlikte kullanabilirsiniz.";
         if (islev) return null;
         if (alt) return "Alt ile harfler menüleri açar.";
-        if (!ctrl) return "Harf, rakam ve işaretler Ctrl ile birlikte kullanılmalıdır.";
+        if (!ctrl) return ses ? "Ses komutlarında tek başına A'dan Z'ye harfler ve rakamlar kullanılabilir. Öteki tuşlar Ctrl ile birlikte olmalıdır."
+            : "Harf, rakam ve işaretler Ctrl ile birlikte kullanılmalıdır.";
         if ((k is Key.A or Key.C or Key.V or Key.X or Key.Y or Key.Z) && !ek.HasFlag(ModifierKeys.Shift)) return "Bu kısayol metin seçme ve kopyalama için gerekir.";
         return null;
     }

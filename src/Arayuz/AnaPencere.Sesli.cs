@@ -109,7 +109,7 @@ public partial class AnaPencere
             else atlanan = await _sesler.Indir(id, sesler, hedef, ilerleme, iptal.Token);
             _sesIndirme = null;
             Bildir(atlanan == eksik ? "Ses indirilemedi. Dosya sitede yok."
-                : $"İndirildi: {ad}. Yeri: {(tek ? Path.GetDirectoryName(hedef) : hedef)}. Uygulamada internetsiz de çalar.{(atlanan > 0 ? $" {atlanan} ses sitede bulunamadı." : "")}");
+                : $"İndirildi: {ad}. Yeri: {(tek ? Path.GetDirectoryName(hedef) : hedef)}. Uygulamada internetsiz de çalar.{(atlanan > 0 ? $" {atlanan} ses sitede bulunamadı." : "")}", _kullanici.IndirmeHaberi || atlanan > 0);
         }
         catch (OperationCanceledException) when (iptal.IsCancellationRequested)
         {
@@ -152,7 +152,7 @@ public partial class AnaPencere
         if (!CalaninYerinde()) return;
         e.Handled = true;
         // Gezinmek isterken şaşırılmasın diye her açılışta bir kez açıklanır.
-        var ek = _okIpucuVerildi ? "" : $". Ses çalarken oklar sesi yönetir. Gezinmek için boşlukla duraklatın.{Ipucu("Okları hep gezinmeye ayırmak", Komutlar.OkTuslari)}";
+        var ek = _okIpucuVerildi || !_kullanici.IpucuHaberi ? "" : $". Ses çalarken oklar sesi yönetir. Gezinmek için boşlukla duraklatın.{Ipucu("Okları hep gezinmeye ayırmak", Komutlar.OkTuslari)}";
         _okIpucuVerildi = true;
         if (e.Key is Key.Up or Key.Down) _ses.SesAyarla(e.Key == Key.Up ? 0.1 : -0.1, ek);
         else _ses.Atla(e.Key == Key.Right ? 1 : -1, ek);
@@ -165,6 +165,115 @@ public partial class AnaPencere
         Keyboard.FocusedElement == YaziMetni ? _yazi is { } y && y.Id == _ses.YaziId
             : Liste.IsKeyboardFocusWithin && Liste.Items.Cast<Satir>().Any(r => r.Oge == _calanOge || _ses.Icinde(r.Oge.Adres)
                 || r.Oge.Tur == OgeTuru.Yazi && r.Oge.Id != 0 && r.Oge.Id == _ses.YaziId);
+
+    /// <summary>
+    /// Tek harfli ses kısayolları. Ses açıkken yazı metninde ve çalan sesin listesinde çalışır; duraklatılmış olsa da geçerlidir.
+    /// Konular ağacında ve başka listelerde harfler adıyla bulmaya, arama kutusunda yazmaya yarar.
+    /// </summary>
+    private void SesTusu(KeyEventArgs e)
+    {
+        if (e.Handled || Komutlar.Dinlenen(e.Key, Keyboard.Modifiers) is not var (komut, tekHarf)) return;
+        if (tekHarf ? !_ses.Yuklu || Keyboard.FocusedElement != YaziMetni && !CalaninYerinde() : Keyboard.FocusedElement is TextBox { IsReadOnly: false }) return;
+        e.Handled = true;
+        if (e.IsRepeat) return;
+        if (komut.CanExecute(null, this)) komut.Execute(null, this); else Bildir(NedenCalismaz(komut), _kullanici.KisayolHaberi);
+    }
+
+    /// <summary>Çalışamayan kısayol sessiz kalmasın; nedeni söylenir.</summary>
+    private void CalismayanKisayol(KeyEventArgs e)
+    {
+        if (e.Handled || e.IsRepeat) return;
+        foreach (var k in Komutlar.Tumu)
+            if (k.InputGestures.OfType<KeyGesture>().Any(h => h.Matches(this, e)) && !k.CanExecute(null, this))
+            {
+                e.Handled = true;
+                Bildir(NedenCalismaz(k), _kullanici.KisayolHaberi);
+                return;
+            }
+    }
+
+    private string NedenCalismaz(RoutedUICommand k) =>
+        Komutlar.SesMi(k) ? "Çalan ses yok."
+        : k == Komutlar.Geri ? "Dönülecek önceki yazı yok."
+        : k == Komutlar.Yenile ? "Konu listesi zaten yenileniyor."
+        : _yazi is not null && (k == Komutlar.SeciliAra || k == Komutlar.ResimKopyala || k == Komutlar.ResimKaydet) ? "Önce metinden bir bölüm seçin. Seçmek için Shift ile ok tuşlarını kullanın."
+        : "Önce bir yazı açın.";
+
+    // ---- Listede çalanı izleme ----
+
+    private Oge? _izlenen;
+
+    private Satir? CalaninSatiri() => _ses.Yuklu
+        ? Liste.Items.Cast<Satir>().FirstOrDefault(r => r.Oge.Ses && r.Oge.Adres == _ses.Adres || _calanOge is not null && r.Oge == _calanOge) : null;
+
+    /// <summary>
+    /// Yeni bölüm başlayınca liste seçimi onu izler; kullanıcı başka bir satıra geçmişse yerinden oynatılmaz.
+    /// Odak da taşındıysa ekran okuyucu satırı zaten okur, bölümün adı ikinci kez söylenmez.
+    /// </summary>
+    private void BolumBasladi(string uzun, string kisa, string satirda)
+    {
+        var (onceki, yeni) = (_izlenen, CalaninSatiri());
+        _izlenen = yeni?.Oge;
+        bool tasindi = false;
+        if (yeni is not null)
+        {
+            if (!Ustunde(yeni)) yeni.Not = "çalıyor";
+            if (Liste.SelectedItem is Satir secili && secili != yeni && secili.Oge == onceki)
+            {
+                bool odakta = Liste.IsKeyboardFocusWithin;
+                Liste.SelectedItem = yeni;
+                Liste.ScrollIntoView(yeni);
+                if (odakta)
+                {
+                    Liste.UpdateLayout();
+                    tasindi = (Liste.ItemContainerGenerator.ContainerFromItem(yeni) as ListBoxItem)?.Focus() == true;
+                }
+            }
+        }
+        NotlariYenile(yeni);
+        Durum.Text = uzun;
+        // Haber kapalıyken de atlanan ölü bölüm söylenir; o bir sorundur.
+        var soz = !_kullanici.BolumHaberi && uzun.StartsWith("Çalıyor") ? "" : tasindi ? satirda : kisa;
+        if (soz.Length > 0) Haber.Soyle(Durum, soz, kisa != uzun);
+    }
+
+    /// <summary>Uygulama arkadayken bölüm değiştiyse Windows odağı eski satıra verir; seçili satıra alınır.</summary>
+    private void OdakSecileneGelsin()
+    {
+        if (Keyboard.FocusedElement is ListBoxItem o && ItemsControl.ItemsControlFromItemContainer(o) == Liste && o.DataContext != Liste.SelectedItem) ListeyeOdaklan();
+    }
+
+    /// <summary>"çalıyor", "3 dakika 20 saniyede kaldınız" ya da yeni başlayıp bırakılmış bölüm için "son dinlediğiniz".</summary>
+    private string Notu(Satir r, bool caliyor)
+    {
+        if (caliyor) return "çalıyor";
+        if (_kullanici.SesYerleri.Find(y => y.Adres == r.Oge.Adres) is not { } yer) return "";
+        return yer.Saniye > 0 ? $"{SesOynatici.Sure(TimeSpan.FromSeconds(yer.Saniye))}de kaldınız" : "son dinlediğiniz";
+    }
+
+    private static bool Ustunde(Satir r) => Keyboard.FocusedElement is ListBoxItem o && o.DataContext == r;
+
+    /// <param name="baslayan">Motoru daha açılmadığı için çalıyor görünmeyen yeni bölüm.</param>
+    private void NotlariYaz(List<Satir> satirlar, Satir? baslayan = null)
+    {
+        if (_listeTuru != ListeTuru.Konu) return;
+        var sesler = satirlar.Where(r => r.Oge.Ses).ToList();
+        if (sesler.Count == 0) return;
+        var son = sesler.Count(r => _kullanici.SesinYeri(r.Oge.Adres!) == 0) > 0 ? _kullanici.KalinanSatir([.. sesler.Select(r => r.Oge)]) : -1;
+        for (int i = 0; i < sesler.Count; i++)
+        {
+            var r = sesler[i];
+            if (r == baslayan || Ustunde(r)) continue;
+            var not = Notu(r, _ses.Caliyor && r.Oge.Adres == _ses.Adres);
+            // Eskiden açılıp kapanmış bölümlerin hepsi değil, yalnız sonuncusu "son dinlediğiniz"dir.
+            r.Not = not == "son dinlediğiniz" && i != son ? "" : not;
+        }
+    }
+
+    /// <summary>Üzerinde durulan satırın adı değişirse ekran okuyucu onu yeniden okur; o satır ancak odak ayrılınca yenilenir.</summary>
+    private void NotlariYenile(Satir? baslayan = null) => NotlariYaz([.. Liste.Items.Cast<Satir>()], baslayan);
+
+    private void ListeOdagiCikti(object s, KeyboardFocusChangedEventArgs e) => NotlariYenile();
 
     private void OkTuslariDegistir(object s, RoutedEventArgs e)
     {
@@ -186,7 +295,7 @@ public partial class AnaPencere
         var iptal = _acilan = new CancellationTokenSource();
         Durum.Text = "Dini günler açılıyor…";
         var haber = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        haber.Tick += (_, _) => { haber.Stop(); Bildir("Dini günler açılıyor…"); };
+        haber.Tick += (_, _) => { haber.Stop(); Bildir("Dini günler açılıyor…", _kullanici.IlerlemeHaberi); };
         haber.Start();
         try
         {
@@ -202,7 +311,7 @@ public partial class AnaPencere
             int sira = gunler.FindIndex(g => g.Tarih >= bugun);
             Liste.SelectedIndex = sira >= 0 ? sira : gunler.Count - 1;
             Bildir((sira >= 0 ? "Sıradaki gün seçili. Enter o günün yazısını açar." : "Bu yılın günleri geride kaldı. Yeni takvim sitede yayımlanınca burada görünür.")
-                + (hata is null ? "" : " Takvimlerden biri açılamadı, liste eksik olabilir."));
+                + (hata is null ? "" : " Takvimlerden biri açılamadı, liste eksik olabilir."), _kullanici.TakvimHaberi || sira < 0 || hata is not null);
             ListeyeOdaklan();
         }
         catch (Exception h) { if (!iptal.IsCancellationRequested) Bildir(HataMetni(h)); }
@@ -235,7 +344,7 @@ public partial class AnaPencere
         var iptal = _acilan = new CancellationTokenSource();
         Durum.Text = "İmsakiye açılıyor…";
         var haber = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        haber.Tick += (_, _) => { haber.Stop(); Bildir("İmsakiye açılıyor…"); };
+        haber.Tick += (_, _) => { haber.Stop(); Bildir("İmsakiye açılıyor…", _kullanici.IlerlemeHaberi); };
         haber.Start();
         try
         {
@@ -251,7 +360,7 @@ public partial class AnaPencere
             int bugun = i.GunSirasi(gun);
             if (bugun >= 0) Liste.SelectedIndex = bugun;
             Bildir($"{i.Ad}, {i.Gunler.Count} gün.{(bugun >= 0 ? " Bugün seçili." : i.Gecmis(gun) ? " Bu ramazan geride kaldı. Yeni imsakiye sitede yayımlanınca burada görünür." : "")}"
-                + $"{(kayitli ? " Siteye ulaşılamadı, daha önce kaydedilen gösteriliyor." : "")} Vakitleri tek tek dinlemek için sağ ve sol ok.");
+                + $"{(kayitli ? " Siteye ulaşılamadı, daha önce kaydedilen gösteriliyor." : "")} Vakitleri tek tek dinlemek için sağ ve sol ok.", _kullanici.TakvimHaberi || kayitli || bugun < 0 && i.Gecmis(gun));
             ListeyeOdaklan();
         }
         catch (Exception h) { if (!iptal.IsCancellationRequested) Bildir(h is SayfaYokException ? "İmsakiye sitede bulunamadı." : HataMetni(h)); }

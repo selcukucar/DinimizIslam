@@ -31,7 +31,7 @@ public static class Komutlar
         OncekiBolum = Yap("Önceki alana geç", "Shift+F6"),
         SikDegistir = Yap("_Sık kullanılanlara ekle veya çıkar", "Ctrl+D"),
         ListeyeEkle = Yap("Listelerime ekle _veya çıkar…", "Ctrl+L"),
-        YerImiEkle = Yap("Yer imi ekle veya _not yaz…", "Ctrl+B"),
+        YerImiEkle = Yap("Yer imi ekle veya _not yaz…", "Ctrl+F2"),
         SonrakiYerImi = Yap("Sonraki _yer imi", "F2"),
         OncekiYerImi = Yap("Önceki ye_r imi", "Shift+F2"),
         Baglantilar = Yap("Yazıdaki _bağlantılar ve sesler…", "Ctrl+K"),
@@ -56,8 +56,13 @@ public static class Komutlar
         SesBilgi = Yap("Çalan ses ve _süresi", "Ctrl+F8"),
         SesGeri = Yap("Sesi _geri sar", "F7"),
         SesIleri = Yap("Sesi _ileri sar", "F9"),
-        SesOnceki = Yap("_Önceki ses bölümü", "Shift+F7"),
-        SesSonraki = Yap("So_nraki ses bölümü", "Shift+F9"),
+        SesOnceki = Yap("_Önceki ses bölümü", "Z", "Shift+F7"),
+        SesSonraki = Yap("So_nraki ses bölümü", "B", "Shift+F9"),
+        SesIlk = Yap("İlk ses bölü_mü", "Ctrl+B"),
+        SesSon = Yap("Son ses böl_ümü", "Ctrl+Z"),
+        SesSure = Yap("Geçen ve kalan sü_re", "E"),
+        Karisik = Yap("Karı_şık çal", "S"),
+        Tekrarla = Yap("T_ekrarla", "R"),
         SesBasa = Yap("Sesi _baştan başlat", "Ctrl+Shift+F8"),
         ArtArda = Yap("Sesleri ar_t arda çal", "Ctrl+Shift+A"),
         Uyku = Yap("_Uyku zamanlayıcısı…", "Ctrl+U"),
@@ -75,9 +80,12 @@ public static class Komutlar
         ("Arama", [Ara, IcerikAra, YazidaBul, SonrakiEslesme, OncekiEslesme]),
         ("Gezinme", [Konular, Yazilar, Metin, SonrakiSual, OncekiSual, SikListe, Listelerim, Gecmis, YerImleri, YeniYazilar, IndirilenSesler, Videolar, SesliYayinlar, Imsakiye, DiniGunler, GununYazisi, Devam, Geri, SonrakiBolum, OncekiBolum]),
         ("Yazı", [SikDegistir, ListeyeEkle, YerImiEkle, SonrakiYerImi, OncekiYerImi, Baglantilar, Kopyala, ParagrafKopyala, AdresKopyala, ResimKopyala, ResimKaydet, MetinKaydet, Paylas, SeciliAra, Tarayici, Buyut, Kucult]),
-        ("Ses", [Oynat, SesDurdur, SesBilgi, SesGeri, SesIleri, SesOnceki, SesSonraki, SesBasa, ArtArda, Uyku, SesIndir, SesKis, SesAc, OkTuslari]),
+        ("Ses", [Oynat, SesDurdur, SesSure, SesBilgi, SesGeri, SesIleri, SesOnceki, SesSonraki, SesIlk, SesSon, SesBasa, Karisik, Tekrarla, ArtArda, Uyku, SesIndir, SesKis, SesAc, OkTuslari]),
         ("Uygulama", [Yenile, Ayarlar, Kilavuz, Kisayollar])
     ];
+
+    /// <summary>Çalan sesi yöneten komutlar. Yalnız bunlara tek harfli kısayol verilebilir.</summary>
+    public static bool SesMi(RoutedUICommand k) => Gruplar.Single(g => g.Ad == "Ses").Komutlar.Contains(k);
 
     public static IEnumerable<RoutedUICommand> Tumu => Gruplar.SelectMany(g => g.Komutlar);
     public static IReadOnlyDictionary<string, string[]> Varsayilan => _varsayilan;
@@ -85,7 +93,19 @@ public static class Komutlar
     public static string Ad(RoutedUICommand k) => k.Text.Replace("_", "").TrimEnd('…');
 
     /// <summary>Komutun geçerli kısayolunun okunuşu; yoksa boş metin.</summary>
-    public static string Tusu(RoutedUICommand k) => k.InputGestures.OfType<KeyGesture>().FirstOrDefault()?.DisplayString ?? "";
+    public static string Tusu(RoutedUICommand k)
+    {
+        var l = k.InputGestures.OfType<KeyGesture>().Select(h => h.DisplayString).ToArray();
+        return l.Length == 0 ? "" : k.InputGestures[0] is SesHareketi ? string.Join(" ya da ", l) : l[0];
+    }
+
+    /// <summary>Tek harf ve Ctrl+Z gibi, pencerenin kendisinin dinlediği kısayolun komutu.</summary>
+    public static (RoutedUICommand Komut, bool TekHarf)? Dinlenen(Key tus, ModifierKeys ek)
+    {
+        foreach (var k in Tumu)
+            if (k.InputGestures.OfType<SesHareketi>().FirstOrDefault(h => h.Uyar(tus, ek)) is { } h) return (k, h.TekHarf);
+        return null;
+    }
 
     /// <summary>Kullanıcının kısayollarını bütün komutlara uygular.</summary>
     public static void Uygula(IReadOnlyDictionary<string, string> ozel)
@@ -95,7 +115,7 @@ public static class Komutlar
         {
             k.InputGestures.Clear();
             foreach (var t in gecerli[k.Name])
-                if (Tus.Hareket(t) is { } h) k.InputGestures.Add(h);
+                if (Tus.Hareket(t, SesMi(k)) is { } h) k.InputGestures.Add(h);
         }
     }
 
@@ -104,6 +124,6 @@ public static class Komutlar
     {
         _varsayilan[ad] = ikinci is null ? [tus] : [tus, ikinci];
         return new RoutedUICommand(metin, ad, typeof(Komutlar),
-            new InputGestureCollection(_varsayilan[ad].Select(t => Tus.Hareket(t)!).ToList()));
+            new InputGestureCollection(_varsayilan[ad].Select(t => Tus.Hareket(t, true)!).ToList()));
     }
 }

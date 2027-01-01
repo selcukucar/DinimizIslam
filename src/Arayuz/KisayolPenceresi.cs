@@ -18,8 +18,8 @@ public sealed class KisayolPenceresi : Window
         (Width, SizeToContent, ResizeMode, ShowInTaskbar) = (560, SizeToContent.Height, ResizeMode.NoResize, false);
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
-        var simdiki = gecerli[komut.Name].FirstOrDefault() is { } s ? Tus.Goster(s) : "yok";
-        var aciklama = new TextBlock { Text = $"Şimdiki kısayol: {simdiki}. Yeni kısayolun tuşlarına basın, sonra Enter ile kaydedin.", TextWrapping = TextWrapping.Wrap };
+        var simdiki = Tus.Goster(gecerli[komut.Name]) is { Length: > 0 } s ? s : "yok";
+        var aciklama = new TextBlock { Text = $"Şimdiki kısayol: {simdiki}. Yeni kısayolun tuşlarına basın, sonra Enter ile kaydedin.{(Komutlar.SesMi(komut) ? " Bu komuta tek başına bir harf ya da rakam da verebilirsiniz." : "")}", TextWrapping = TextWrapping.Wrap };
         var kutu = new TextBox { IsReadOnly = true, IsReadOnlyCaretVisible = true, Margin = new(0, 12, 0, 0), FontSize = 18 };
         AutomationProperties.SetName(kutu, "Yeni kısayol");
         AutomationProperties.SetHelpText(kutu, aciklama.Text);
@@ -40,12 +40,12 @@ public sealed class KisayolPenceresi : Window
             e.Handled = true;
             if (Tus.YalnizEk(tus)) return;
             var metin = Tus.Yaz(tus, ek);
-            var sorun = Tus.Sorun(tus, ek);
+            var sorun = Tus.Sorun(tus, ek, Komutlar.SesMi(komut));
             if (sorun is null && KisayolCozucu.Kullanan(gecerli, metin) is { } ad && ad != komut.Name)
                 sorun = $"{Tus.Goster(metin)} şu anda “{Komutlar.Ad(Komutlar.Tumu.First(k => k.Name == ad))}” için kullanılıyor. Başka bir kısayol deneyin.";
             Secilen = sorun is null ? metin : "";
             kutu.Text = sorun is null ? Tus.Goster(metin) : "";
-            Soyle(sorun ?? $"{kutu.Text} uygun. Kaydetmek için Enter.");
+            Soyle(sorun ?? $"{kutu.Text} uygun.{(Tus.TekHarf(tus, ek) ? " Tek harf, bir ses açıkken yazı metninde ve çalan sesin listesinde çalışır." : "")} Kaydetmek için Enter.");
         };
         kaydet.Click += (_, _) =>
         {

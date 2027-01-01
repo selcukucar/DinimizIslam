@@ -45,6 +45,11 @@
     <CommandBinding Command="{x:Static y:Komutlar.SonrakiYerImi}" Executed="SonrakiYerImi" CanExecute="YaziVarMi" />
     <CommandBinding Command="{x:Static y:Komutlar.OncekiYerImi}" Executed="OncekiYerImi" CanExecute="YaziVarMi" />
     <CommandBinding Command="{x:Static y:Komutlar.SesBasa}" Executed="SesBasa" CanExecute="SesVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.SesIlk}" Executed="SesIlk" CanExecute="SesVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.SesSon}" Executed="SesSon" CanExecute="SesVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.SesSure}" Executed="SesSure" CanExecute="SesVarMi" />
+    <CommandBinding Command="{x:Static y:Komutlar.Karisik}" Executed="KarisikDegistir" />
+    <CommandBinding Command="{x:Static y:Komutlar.Tekrarla}" Executed="TekrarlaDegistir" />
     <CommandBinding Command="{x:Static y:Komutlar.Uyku}" Executed="UykuAyarla" />
     <CommandBinding Command="{x:Static y:Komutlar.SesIndir}" Executed="SesleriIndir" />
     <CommandBinding Command="{x:Static y:Komutlar.Videolar}" Executed="VideolaraGit" />
@@ -121,6 +126,7 @@
       <MenuItem Header="_Ses">
         <MenuItem Command="{x:Static y:Komutlar.Oynat}" />
         <MenuItem Command="{x:Static y:Komutlar.SesDurdur}" />
+        <MenuItem Command="{x:Static y:Komutlar.SesSure}" />
         <MenuItem Command="{x:Static y:Komutlar.SesBilgi}" />
         <MenuItem Command="{x:Static y:Komutlar.SesBasa}" />
         <MenuItem Command="{x:Static y:Komutlar.ArtArda}" />
@@ -131,6 +137,11 @@
         <MenuItem Command="{x:Static y:Komutlar.SesIleri}" />
         <MenuItem Command="{x:Static y:Komutlar.SesOnceki}" />
         <MenuItem Command="{x:Static y:Komutlar.SesSonraki}" />
+        <MenuItem Command="{x:Static y:Komutlar.SesIlk}" />
+        <MenuItem Command="{x:Static y:Komutlar.SesSon}" />
+        <Separator />
+        <MenuItem x:Name="KarisikMenu" Command="{x:Static y:Komutlar.Karisik}" />
+        <MenuItem x:Name="TekrarlaMenu" Command="{x:Static y:Komutlar.Tekrarla}" />
         <Separator />
         <MenuItem Command="{x:Static y:Komutlar.SesKis}" />
         <MenuItem Command="{x:Static y:Komutlar.SesAc}" />
@@ -146,9 +157,10 @@
       </MenuItem>
     </Menu>
 
-    <Border DockPanel.Dock="Bottom" Padding="12,6">
-      <TextBlock x:Name="Durum" Text="Hazır" TextWrapping="Wrap" />
-    </Border>
+    <!-- Gerçek durum çubuğu: ekran okuyucuların "durum çubuğunu oku" komutu burayı bulur. -->
+    <StatusBar DockPanel.Dock="Bottom" Padding="8,2" AutomationProperties.Name="Durum çubuğu">
+      <StatusBarItem Focusable="False"><TextBlock x:Name="Durum" Text="Hazır" TextWrapping="Wrap" /></StatusBarItem>
+    </StatusBar>
 
     <Grid DockPanel.Dock="Top" Margin="12,8">
       <Grid.ColumnDefinitions>
@@ -194,7 +206,7 @@
       <DockPanel Grid.Column="2">
         <TextBlock x:Name="ListeBasligi" DockPanel.Dock="Top" Text="Yazılar" FontWeight="SemiBold" Margin="4" TextWrapping="Wrap" />
         <ListBox x:Name="Liste" AutomationProperties.Name="Yazılar" PreviewKeyDown="ListeTusu" ContextMenuOpening="ListeMenusu"
-                 MouseDoubleClick="ListeCift" TextSearch.TextPath="Baslik"
+                 MouseDoubleClick="ListeCift" LostKeyboardFocus="ListeOdagiCikti" TextSearch.TextPath="Baslik"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
           <ListBox.ItemContainerStyle>
             <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
@@ -205,7 +217,7 @@
             <DataTemplate>
               <StackPanel>
                 <TextBlock Text="{Binding Baslik}" TextWrapping="Wrap" />
-                <TextBlock x:Name="EkMetin" Text="{Binding Ek}" FontSize="12" Opacity="0.8" TextWrapping="Wrap" />
+                <TextBlock x:Name="EkMetin" Text="{Binding Ek}" Opacity="0.8" TextWrapping="Wrap" />
               </StackPanel>
               <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding Ek}" Value=""><Setter TargetName="EkMetin" Property="Visibility" Value="Collapsed" /></DataTrigger>

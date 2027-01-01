@@ -156,6 +156,8 @@ public partial class AnaPencere
         SirayiBitir();
         if (ogeler.Count == 0) { Bildir("Burada çalınacak yazı yok."); return; }
         _sira = new SesSirasi(ogeler, SesleriAl);
+        if (_karisik) _sira.Karistir(true);
+        KipleriIsle();
         Bildir($"{ad}: sesli yazı aranıyor…");
         _ = SiradakiniCal(1);
     }
@@ -165,6 +167,43 @@ public partial class AnaPencere
     {
         _siraArama?.Cancel();
         (_sira, _siraArama, _ses.Surekli) = (null, null, false);
+        KipleriIsle();
+    }
+
+    private bool _karisik, _tekrarla;
+    private int _siraYonu = 1;
+
+    /// <summary>Art arda çalarken karıştırma ve tekrarlama sıranın işidir; yazının kendi bölümleri sırayla çalar.</summary>
+    private void KipleriIsle() => (_ses.Karisik, _ses.Tekrarla) = (_karisik && _sira is null, _tekrarla && _sira is null);
+
+    private void KarisikDegistir(object s, RoutedEventArgs e)
+    {
+        KarisikMenu.IsChecked = _karisik = !_karisik;
+        KipleriIsle();
+        if (_sira is not null)
+        {
+            bool araniyor = _siraArama is not null;
+            _siraArama?.Cancel();
+            _sira.Karistir(_karisik);
+            if (araniyor) _ = SiradakiniCal(_siraYonu);
+        }
+        Bildir(_karisik ? "Karışık çalma açık." : "Karışık çalma kapalı.");
+    }
+
+    private void TekrarlaDegistir(object s, RoutedEventArgs e)
+    {
+        TekrarlaMenu.IsChecked = _tekrarla = !_tekrarla;
+        KipleriIsle();
+        Bildir(!_tekrarla ? "Tekrarlama kapalı."
+            : _sira is null && _ses.Yuklu && (_ses.Adet == 1 || !_ses.SonrakineGec && !_ses.Surekli) ? "Tekrarlama açık. Bu ses bitince yeniden çalar."
+            : "Tekrarlama açık. Liste bitince baştan başlar.");
+    }
+
+    private void SiraninUcuna(bool son)
+    {
+        _siraArama?.Cancel();
+        _sira!.Uca(son);
+        _ = SiradakiniCal(son ? -1 : 1);
     }
 
     /// <summary>Oynatıcı bir yazının bölümlerinin dışına çıkınca çağırır.</summary>
@@ -178,15 +217,23 @@ public partial class AnaPencere
     private async Task SiradakiniCal(int yon)
     {
         _siraArama?.Cancel();
+        _siraYonu = yon;
         var (sira, iptal) = (_sira!, _siraArama = CancellationTokenSource.CreateLinkedTokenSource(_kapanis.Token));
         CommandManager.InvalidateRequerySuggested();
         try
         {
-            var bulunan = await sira.Gec(yon, n =>
+            void Bakilan(int n)
             {
                 // Uzun süren sessiz aramada uygulama takılmış sanılmasın.
-                if (n % 25 == 0) Bildir($"{n} yazıda ses yok, aranıyor…{Ipucu("Durdurmak", Komutlar.SesDurdur)}");
-            }, iptal.Token);
+                if (n % 25 == 0) Bildir($"{n} yazıda ses yok, aranıyor…{Ipucu("Durdurmak", Komutlar.SesDurdur)}", _kullanici.IlerlemeHaberi);
+            }
+            var bulunan = await sira.Gec(yon, Bakilan, iptal.Token);
+            if (bulunan is null && yon > 0 && _tekrarla && _ses.Ilerledi && !iptal.IsCancellationRequested)
+            {
+                _ses.Ilerledi = false; // Hiçbiri çalınamıyorsa dönüp durmasın.
+                sira.Uca(false);
+                bulunan = await sira.Gec(1, Bakilan, iptal.Token);
+            }
             if (iptal.IsCancellationRequested) return;
             if (bulunan is var (oge, id, sesler))
             {
@@ -194,7 +241,7 @@ public partial class AnaPencere
                 _ses.Cal(id, sesler, yon < 0 ? sesler.Count - 1 : 0, oge.Baslik);
             }
             else if (sira.Basladi && _ses.Yuklu) Bildir(yon > 0 ? "Sırada başka ses yok." : "Öncesinde ses yok.");
-            else { SirayiBitir(); Bildir(sira.Basladi ? "Sıradaki seslerin hepsi bitti." : "Burada sesli yazı bulunamadı."); }
+            else { SirayiBitir(); Bildir(sira.Basladi ? "Sıradaki seslerin hepsi bitti." : "Burada sesli yazı bulunamadı.", _kullanici.SesBittiHaberi || !sira.Basladi); }
         }
         catch (Exception h)
         {

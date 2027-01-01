@@ -88,7 +88,7 @@ public sealed class KurulumPenceresi : Window
             }
             finally { _suruyor = false; }
         };
-        Closing += (_, e) => e.Cancel = _suruyor;
+        Closing += (_, e) => { if (_suruyor) { e.Cancel = true; Soyle("Kurulum sürüyor, bitmesini bekleyin."); } };
         Content = Dugmeli.Panel(icerik, kur, vazgec);
         ContentRendered += (_, _) =>
         {

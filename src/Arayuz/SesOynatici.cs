@@ -27,6 +27,7 @@ public sealed class SesOynatici
     private readonly Func<int, Baglanti, string?> _yerel;
     private ISesMotoru _motor;
     private List<Baglanti> _liste = [];
+    private List<int> _duzen = [];
     private int _sira, _yon = 1;
     private bool _bitti;
     private string? _baslik;
@@ -46,11 +47,14 @@ public sealed class SesOynatici
                 _kullanici().SesYeriSil(_liste[_sira].Adres);
                 _bitti = true; // Kapanırken "kaldığı yer" olarak yeniden yazılmasın.
                 bool dur = BolumSonundaDur;
-                BolumSonundaDur = false;
+                (BolumSonundaDur, Ilerledi, _yon) = (false, true, 1);
+                // "Sonrakine geç" kapalıyken tekrarlama, biten bölümün kendisini yineler.
+                if (!dur && Tekrarla && !SonrakineGec && !Surekli) { Baslat(_sira); return; }
+                var yeni = Siradaki(1, Tekrarla);
                 // Uyku zamanlayıcısı bölüm sonunda durdurunca kitap sonraki bölümden sürsün.
-                if (_sira + 1 < _liste.Count) _kullanici().SesBasladi(_liste[_sira + 1].Adres);
-                if (!dur && (SonrakineGec || Surekli) && _sira + 1 < _liste.Count) { _yon = 1; Baslat(_sira + 1); }
-                else { Kapat(); if (!dur && SiraDisi?.Invoke(1) != true) _bildir("Ses bitti."); }
+                if (yeni is { } y && y != _sira) _kullanici().SesBasladi(_liste[y].Adres);
+                if (!dur && (SonrakineGec || Surekli) && yeni is { } s) Baslat(s);
+                else { Kapat(); if (!dur && SiraDisi?.Invoke(1) != true) Haber(_kullanici().SesBittiHaberi, "Ses bitti."); }
             };
             m.Hata += (metin, dosyaYok) =>
             {
@@ -60,8 +64,10 @@ public sealed class SesOynatici
                 var ad = _liste[_sira].Metin;
                 _kullanici().SesYeriSil(_liste[_sira].Adres);
                 _bitti = true;
-                int yeni = _sira + _yon;
-                if (yeni >= 0 && yeni < _liste.Count) Baslat(yeni, $"{ad}: bu ses sitede yok, atlandı. ");
+                // Bütün bölümler ölüyse tekrarlama boşuna dönüp durmasın; başa ancak arada bir ses çaldıysa dönülür.
+                var yeni = Siradaki(_yon, false);
+                if (yeni is null && Tekrarla && Ilerledi) { Ilerledi = false; yeni = Siradaki(_yon, true); }
+                if (yeni is { } s) Baslat(s, $"{ad}: bu ses sitede yok, atlandı. ");
                 else { int yon = _yon; Kapat(); if (SiraDisi?.Invoke(yon) != true) _bildir($"{ad}: bu ses sitede yok."); }
             };
         }
@@ -69,6 +75,9 @@ public sealed class SesOynatici
 
     /// <summary>Tuşa basılı tutulunca art arda gelen kısa haberler; verilmezse ötekiler gibi söylenir.</summary>
     public Action<string>? Anlik { get; set; }
+    /// <summary>Kullanıcının Ayarlar'dan kapattığı haber buraya gelir; yalnız yazılır, söylenmez.</summary>
+    public Action<string>? Sessiz { get; set; }
+    private void Haber(bool soylensin, string metin) { if (soylensin) _bildir(metin); else Sessiz?.Invoke(metin); }
     public int AtlamaSuresi { get; set; } = 10;
     public bool SonrakineGec { get; set; } = true;
     /// <summary>Art arda çalma açıkken yazının bölümleri, ayar ne olursa olsun birbirini izler.</summary>
@@ -77,6 +86,16 @@ public sealed class SesOynatici
     public Func<int, bool>? SiraDisi { get; set; }
     /// <summary>Uyku zamanlayıcısının "bu bölüm bitince" seçeneği. O zaman kimse uyandırılmasın diye haber de verilmez.</summary>
     public bool BolumSonundaDur { get; set; }
+    /// <summary>Bölümler rastgele sırayla, her biri bir kez çalar.</summary>
+    public bool Karisik { get; set { if (field == value) return; field = value; DuzenKur(); } }
+    /// <summary>Son bölümden sonra başa dönülür; tek ses yeniden çalar.</summary>
+    public bool Tekrarla { get; set; }
+    /// <summary>Son denetimden beri bir ses sonuna kadar çaldı ya da kullanıcı bölüm değiştirdi. Çalınamayan seslerde sonsuz tekrarı önler.</summary>
+    public bool Ilerledi { get; set; }
+    /// <summary>Başlayan bölümü uzun ve kısa biçimde haber verir; verilmezse uzunu söylenir.</summary>
+    public Action<string, string, string>? BolumHaberi { get; set; }
+    public string? Adres => Yuklu ? _liste[_sira].Adres : null;
+    public int Adet => _liste.Count;
     public bool Caliyor => Yuklu && _motor.Caliyor;
     public bool Yuklu => _liste.Count > 0;
     public int YaziId { get; private set; }
@@ -90,12 +109,39 @@ public sealed class SesOynatici
         YaziId = yaziId;
         (_liste, _baslik) = (sesler, baslik);
         _bitti = true; // Önceki listenin yeri yukarıda saklandı.
-        _yon = 1;
-        Baslat(sira);
+        (_yon, _sira) = (1, sira);
+        DuzenKur();
+        Baslat(sira, ilk: true);
     }
 
-    private void Baslat(int sira, string once = "")
+    /// <summary>Çalma sırası. Karışıkta o anki bölüm başta, ötekiler rastgeledir.</summary>
+    private void DuzenKur()
     {
+        if (!Karisik) { _duzen = [.. Enumerable.Range(0, _liste.Count)]; return; }
+        var d = Enumerable.Range(0, _liste.Count).Where(i => i != _sira).ToArray();
+        Random.Shared.Shuffle(d);
+        _duzen = Yuklu ? [_sira, .. d] : [];
+    }
+
+    /// <summary>Verilen yönde çalınacak bölüm; sona gelinmişse ve başa dönülmeyecekse boş.</summary>
+    private int? Siradaki(int yon, bool sar)
+    {
+        int y = _duzen.IndexOf(_sira) + yon;
+        if (y >= 0 && y < _duzen.Count) return _duzen[y];
+        if (!sar) return null;
+        if (Karisik && yon > 0 && _duzen.Count > 1)
+        {
+            // Yeni tur yeniden karıştırılır; az önce biten ses en sona kalır.
+            DuzenKur();
+            _duzen.RemoveAt(0);
+            _duzen.Add(_sira);
+        }
+        return yon > 0 ? _duzen[0] : _duzen[^1];
+    }
+
+    private void Baslat(int sira, string once = "", bool ilk = false)
+    {
+        bool ayni = !ilk && sira == _sira;
         YeriSakla();
         _motor.Kapat();
         (_sira, _bitti) = (sira, false);
@@ -104,7 +150,13 @@ public sealed class SesOynatici
         var bas = TimeSpan.FromSeconds(_kullanici().SesteDevam ? _kullanici().SesinYeri(b.Adres) : 0);
         if (_liste.Count > 1) _kullanici().SesBasladi(b.Adres);
         var yerel = _yerel(YaziId, b);
-        _bildir($"{once}Çalıyor: {Ad}{(bas > TimeSpan.Zero ? $", kaldığı yerden, {Sure(bas)}" : "")}");
+        string yer = bas > TimeSpan.Zero ? $", kaldığı yerden, {Sure(bas)}" : "", uzun = $"{once}Çalıyor: {Ad}{yer}";
+        // Tekrarlanan tek ses her dönüşte kendini haber vermez; dinlemeyi böler.
+        if (!ayni || once.Length > 0)
+        {
+            if (BolumHaberi is null) _bildir(uzun);
+            else BolumHaberi(uzun, ilk ? uzun : once + BolumAdi + yer, once + yer.TrimStart(',', ' '));
+        }
         _motor.Ac(yerel is null ? b : b with { Adres = new Uri(yerel).AbsoluteUri }, bas);
     }
 
@@ -131,24 +183,45 @@ public sealed class SesOynatici
         return true;
     }
 
-    private string Ad => (_baslik is null || _baslik == _liste[_sira].Metin ? "" : $"{_baslik}, ") + _liste[_sira].Metin + (_liste.Count > 1 ? $", {_sira + 1} / {_liste.Count}" : "");
+    private string BolumAdi => _liste[_sira].Metin + (_liste.Count > 1 ? $", {_sira + 1} / {_liste.Count}" : "");
+    private string Ad => (_baslik is null || _baslik == _liste[_sira].Metin ? "" : $"{_baslik}, ") + BolumAdi;
 
     public void OynatDuraklat()
     {
-        if (_motor.Caliyor) { _motor.Duraklat(); YeriSakla(); _bildir("Duraklatıldı."); }
-        else { _motor.Oynat(); _bildir("Devam ediyor."); }
+        if (_motor.Caliyor) { _motor.Duraklat(); YeriSakla(); Haber(_kullanici().DuraklatHaberi, "Duraklatıldı."); }
+        else { _motor.Oynat(); Haber(_kullanici().DuraklatHaberi, "Devam ediyor."); }
     }
 
     public void BolumDegistir(int yon)
     {
-        int yeni = _sira + yon;
-        if ((yeni < 0 || yeni >= _liste.Count) && SiraDisi?.Invoke(yon) == true) return;
-        if (yeni < 0) _bildir("İlk bölümdesiniz.");
-        else if (yeni >= _liste.Count) _bildir("Son bölümdesiniz.");
-        else { _yon = yon; Baslat(yeni); }
+        Ilerledi = true;
+        var yeni = Siradaki(yon, Tekrarla && _liste.Count > 1);
+        if (yeni is null && SiraDisi?.Invoke(yon) == true) return;
+        if (yeni is { } s) { _yon = yon; Baslat(s); }
+        else if (_liste.Count == 1) _bildir("Başka bölüm yok.");
+        else if (Karisik) _bildir(yon < 0 ? "Karışık çalmada ilk bölümdesiniz." : "Karışık çalmada bütün bölümler çalındı.");
+        else _bildir(yon < 0 ? "İlk bölümdesiniz." : "Son bölümdesiniz.");
     }
 
-    public void Durdur() { Kapat(); _bildir("Ses durduruldu."); }
+    /// <summary>Listenin ilk ya da son bölümüne gider.</summary>
+    public void UcaGit(bool son)
+    {
+        int hedef = son ? _liste.Count - 1 : 0;
+        if (_liste.Count == 1) { _bildir("Başka bölüm yok."); return; }
+        if (hedef == _sira) { _bildir(son ? "Son bölümdesiniz." : "İlk bölümdesiniz."); return; }
+        (Ilerledi, _yon) = (true, son ? -1 : 1); // Uçtaki bölüm sitede yoksa içeri doğru atlanır.
+        Baslat(hedef);
+        DuzenKur();
+    }
+
+    /// <summary>"Geçen 14 saniye, kalan 7 dakika 44 saniye." Süre henüz bilinmiyorsa yalnız geçen söylenir.</summary>
+    public void GecenKalan()
+    {
+        var (gecen, toplam) = (TimeSpan.FromSeconds((int)_motor.Konum.TotalSeconds), TimeSpan.FromSeconds((int)_motor.Toplam.TotalSeconds));
+        _bildir($"Geçen {Sure(gecen)}" + (toplam > TimeSpan.Zero ? $", kalan {Sure(toplam > gecen ? toplam - gecen : TimeSpan.Zero)}." : ", toplam süre bilinmiyor."));
+    }
+
+    public void Durdur() { Kapat(); Haber(_kullanici().DuraklatHaberi, "Ses durduruldu."); }
 
     private void Kapat() { YeriSakla(); _liste = []; YaziId = 0; BolumSonundaDur = false; _motor.Kapat(); }
 

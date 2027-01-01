@@ -62,7 +62,7 @@ public partial class AnaPencere
         if (_listeTuru == ListeTuru.DiniGun) Ekle(m, "_Günü kopyala", () => Panoya(() => Clipboard.SetText(r.Okunus), "Kopyalandı."));
         Ekle(m, o.Tur == OgeTuru.Konu ? "Konuya _git" : o.Video || o.Ses ? "_Oynat" : "_Aç", SeciliyiAc, "Enter");
         if (Sesli(o)) Ekle(m, "_Buradan başlayarak sesleri art arda çal", ListeyiCal, Komutlar.Tusu(Komutlar.ArtArda));
-        if (_sesIndirme is not null && (o.Ses || o.Tur == OgeTuru.Konu)) Ekle(m, "Ses indirmeyi dur_dur", () => _sesIndirme?.Cancel(), Komutlar.Tusu(Komutlar.SesIndir));
+        if (_sesIndirme is not null && (o.Ses || o.Tur == OgeTuru.Konu)) Ekle(m, "Ses indirmeyi durd_ur", () => _sesIndirme?.Cancel(), Komutlar.Tusu(Komutlar.SesIndir));
         else if (o.Ses && SesKonusu(o) is { } sk)
         {
             Ekle(m, "Bu sesi _indir…", () => SesIndir(sk.Id, $"{sk.Baslik}, {o.Baslik}", [SesBaglantisi(o)]), Komutlar.Tusu(Komutlar.SesIndir));
@@ -103,7 +103,7 @@ public partial class AnaPencere
     private async Task YaziyiIndir(Oge o)
     {
         Bildir("İndiriliyor…");
-        try { await _yazilar.YaziAl(o.Id, _kapanis.Token); Bildir($"İndirildi: {o.Baslik}"); }
+        try { await _yazilar.YaziAl(o.Id, _kapanis.Token); Bildir($"İndirildi: {o.Baslik}", _kullanici.IndirmeHaberi); }
         catch (Exception h) { if (!_kapanis.IsCancellationRequested) Bildir(HataMetni(h)); }
     }
 
@@ -123,8 +123,8 @@ public partial class AnaPencere
         AutomationProperties.SetName(m, "Konu seçenekleri");
         m.Items.Clear();
         Ekle(m, "Yazı _listesine geç", () => { KonuyuListele(d); ListeyeOdaklan(); }, "Enter");
-        if (d.Altlar.Count > 0) Ekle(m, d.Acik ? "_Daralt" : "_Genişlet", () => { d.Acik = !d.Acik; AgacaOdaklan(); }, d.Acik ? "Sol ok" : "Sağ ok");
-        if (_sesIndirme is not null) Ekle(m, "Ses indirmeyi dur_dur", () => _sesIndirme?.Cancel(), Komutlar.Tusu(Komutlar.SesIndir));
+        if (d.Altlar.Count > 0) Ekle(m, d.Acik ? "Da_ralt" : "_Genişlet", () => { d.Acik = !d.Acik; AgacaOdaklan(); }, d.Acik ? "Sol ok" : "Sağ ok");
+        if (_sesIndirme is not null) Ekle(m, "Ses indirmeyi durd_ur", () => _sesIndirme?.Cancel(), Komutlar.Tusu(Komutlar.SesIndir));
         SesEkle(m, d.Konu.Id);
         KonuIndirEkle(m, d.Konu.Id);
         if (d.Konu.Id < 0) return;
@@ -143,6 +143,6 @@ public partial class AnaPencere
     {
         if (_indirme is not null) { Ekle(m, "Yazı i_ndirmeyi durdur", () => _indirme?.Cancel()); return; }
         var nolar = _dizin.AltYazilar(konu);
-        if (nolar.Count > 0) Ekle(m, $"Bütün yazılarını _indir ({nolar.Count} yazı)", () => _ = YazilariIndir(nolar, _dizin.Konular[konu].Baslik));
+        if (nolar.Count > 0) Ekle(m, $"Bütün ya_zılarını indir ({nolar.Count} yazı)", () => _ = YazilariIndir(nolar, _dizin.Konular[konu].Baslik));
     }
 }

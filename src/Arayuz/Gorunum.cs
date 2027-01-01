@@ -57,12 +57,33 @@ public sealed class KonuDugumu : INotifyPropertyChanged
 }
 
 /// <summary>Listedeki satır. Ekran okuyucu önce başlığı, sonra türü ve konuyu söyler.</summary>
-public sealed record Satir(Oge Oge, string KonuAdi = "", int Konum = 0, string? Sorgu = null, YerImi? Imi = null, KendiListe? Liste = null, ImsakiyeGunu? Gun = null)
+public sealed class Satir(Oge oge, string konuAdi = "", int konum = 0, string? Sorgu = null, YerImi? Imi = null, KendiListe? Liste = null, ImsakiyeGunu? Gun = null) : INotifyPropertyChanged
 {
+    public Oge Oge => oge;
+    public int Konum => konum;
+    public string? Sorgu { get; } = Sorgu;
+    public YerImi? Imi { get; } = Imi;
+    public KendiListe? Liste { get; } = Liste;
+    public ImsakiyeGunu? Gun { get; } = Gun;
+
+    /// <summary>Dinleme durumu gibi sonradan değişen ek; örneğin "çalıyor".</summary>
+    public string Not
+    {
+        get;
+        set
+        {
+            if (field == value) return;
+            field = value;
+            PropertyChanged?.Invoke(this, new(nameof(Ek)));
+            PropertyChanged?.Invoke(this, new(nameof(Okunus)));
+        }
+    } = "";
+    public event PropertyChangedEventHandler? PropertyChanged;
+
     public string Baslik => Oge.Baslik;
     public string Ek => string.Join(", ", new[]
     {
-        Oge.Tur switch { OgeTuru.Konu => "alt konu", OgeTuru.Dis => Oge.Video ? "video" : Oge.Ses ? "ses" : Oge.SiteIci || Oge.Sehir ? "" : "tarayıcıda açılır", _ => "" }, KonuAdi
+        Oge.Tur switch { OgeTuru.Konu => "alt konu", OgeTuru.Dis => Oge.Video ? "video" : Oge.Ses ? "ses" : Oge.SiteIci || Oge.Sehir ? "" : "tarayıcıda açılır", _ => "" }, konuAdi, Not
     }.Where(s => s.Length > 0));
     public string Okunus => Ek.Length > 0 ? $"{Baslik}, {Ek}" : Baslik;
     public override string ToString() => Okunus;

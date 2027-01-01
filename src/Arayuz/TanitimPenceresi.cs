@@ -14,7 +14,7 @@ public sealed class TanitimPenceresi : Window
         "Pencerede dört alan vardır: arama kutusu, konular ağacı, yazı listesi ve yazı metni. Alanlar arasında {SonrakiBolum} ile ileri, {OncekiBolum} ile geri gidersiniz.",
         "Uygulama konular ağacında açılır. Yukarı ve aşağı okla konu seçin, sağ okla konuyu genişletin. Enter o konunun yazı listesine geçer.",
         "Listede bir yazı seçip Enter'a basın; yazı açılır ve ok tuşlarıyla satır satır okunur. Escape bir adım geri götürür: metinden listeye, listeden konulara.",
-        "Yazıda ses varsa boşluk tuşu başlatır, duraklatır ve sürdürür. Sesli kitaplar için {SesliYayinlar}, başlıklarda aramak için {Ara} kullanın.",
+        "Yazıda ses varsa boşluk tuşu başlatır, duraklatır ve sürdürür. Çok bölümlü seste {SesSonraki} sonraki, {SesOnceki} önceki bölüme geçer. Sesli kitaplar için {SesliYayinlar}, başlıklarda aramak için {Ara} kullanın.",
         "Bir satırda ya da yazıda neler yapabileceğinizi görmek için Uygulama tuşuna veya Shift+F10'a basın. Bütün özellikler kullanım kılavuzunda anlatılır: {Kilavuz}. Bu tanıtımı Yardım menüsünden yeniden açabilirsiniz."
     }.Select(Kilavuz.KisayollariYaz)];
 
